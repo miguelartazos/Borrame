@@ -133,7 +133,7 @@ export class AlbumMembershipService {
           }
         }
       } catch (error) {
-        logger.warn(`Failed to resolve albums for asset ${assetId}:`, error as Error);
+        logger.warn(`Failed to resolve albums for asset ${assetIdOrMlId}:`, error as Error);
       }
 
       // Cache the results when we have DB id

@@ -77,7 +77,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   };
 
   const handleSettingsPress = () => {
-    router.push('/(main)/settings');
+    // TODO: settings route was removed during library/album refactor; re-add or repoint.
   };
 
   const handleInvitePress = () => {
@@ -86,7 +86,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
       setInviteTooltipShown(true);
     }
     onInvitePress?.();
-    router.push('/(main)/invite');
+    // TODO: invite route was removed during library/album refactor; re-add or repoint.
   };
 
   return (

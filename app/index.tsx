@@ -17,8 +17,8 @@ export default function Welcome() {
   const [hasInitialized, setHasInitialized] = useState(false);
   const [initProgress, setInitProgress] = useState<InitializationProgress | undefined>();
   const [initError, setInitError] = useState<string | undefined>();
-  const navigationTimeoutRef = useRef<NodeJS.Timeout | undefined>();
-  const initControlRef = useRef<{ cancel: () => void } | undefined>();
+  const navigationTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const initControlRef = useRef<{ cancel: () => void } | undefined>(undefined);
 
   useEffect(() => {
     refreshStatus();

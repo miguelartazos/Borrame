@@ -183,20 +183,22 @@ export default function LibraryScreen() {
           </LibraryErrorBoundary>
         );
 
-      case 'section':
+      case 'section': {
+        const sectionKey = item.key;
         return (
           <Pressable
-            onPress={() => item.collapsible && toggleSection(item.key)}
+            onPress={() => item.collapsible && sectionKey && toggleSection(sectionKey)}
             className="flex-row items-center justify-between px-4 mb-2 mt-4"
           >
             <Text className="text-lg font-semibold text-white">{item.title}</Text>
-            {item.collapsible && (
+            {item.collapsible && sectionKey && (
               <Text className="text-gray-400 text-sm">
-                {expandedSections[item.key] ? 'Hide' : 'Show'}
+                {expandedSections[sectionKey] ? 'Hide' : 'Show'}
               </Text>
             )}
           </Pressable>
         );
+      }
 
       case 'grid':
         return (
@@ -316,7 +318,6 @@ export default function LibraryScreen() {
         <FlashList
           data={listData}
           renderItem={renderListItem}
-          estimatedListSize={{ height: 800, width: screenWidth }}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#FF7A1A" />
           }
