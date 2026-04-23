@@ -8,10 +8,6 @@ import { CategoryTilesGrid } from './CategoryTilesGrid';
 import type { CategoryBundle } from './CategoryTilesGrid';
 
 // Mock dependencies
-jest.mock('react-native-haptic-feedback', () => ({
-  trigger: jest.fn(),
-}));
-
 jest.mock('expo-blur', () => ({
   BlurView: 'BlurView',
 }));
