@@ -45,7 +45,7 @@
     "expo-video": "~55.0.15",
     "i18next": "^26.0.7",
     "i18next-browser-languagedetector": "^8.2.0",
-    "lucide-react-native": "^0.539.0",
+    "lucide-react-native": "^1.9.0",
     "nativewind": "^4.1.23",
     "react": "19.2.0",
     "react-i18next": "^17.0.4",
