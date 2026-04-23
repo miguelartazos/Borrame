@@ -4,7 +4,8 @@
  */
 
 import React, { memo, useEffect, useMemo } from 'react';
-import { View, Text, ViewStyle } from 'react-native';
+import { View, Text } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import Svg, { Circle, G, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Animated, {
   useAnimatedProps,
@@ -12,9 +13,9 @@ import Animated, {
   withTiming,
   interpolate,
   Easing,
-  SharedValue,
   cancelAnimation,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { colors } from './tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);

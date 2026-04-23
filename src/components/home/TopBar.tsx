@@ -29,7 +29,7 @@ export const TopBar = memo<TopBarProps>(({ onSettingsPress, onInvitePress, testI
   }));
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: ReturnType<typeof setTimeout>;
     if (!inviteTooltipShown) {
       tooltipOpacity.value = withDelay(
         500,

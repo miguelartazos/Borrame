@@ -1,4 +1,5 @@
-import React, { Component, ReactNode } from 'react';
+import React, { Component } from 'react';
+import type { ReactNode } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { AlertTriangle } from 'lucide-react-native';
 import { logger } from '../../lib/logger';

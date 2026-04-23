@@ -4,10 +4,10 @@ import { Image } from 'expo-image';
 import Animated, {
   interpolate,
   useAnimatedStyle,
-  SharedValue,
   Extrapolation,
   interpolateColor,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { getLocales } from 'expo-localization';
 import { SWIPE_THRESHOLDS, PHYSICS_CONFIG } from '../features/deck/constants';

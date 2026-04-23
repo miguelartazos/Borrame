@@ -83,7 +83,7 @@ const ParticleView = memo(
     const opacity = useSharedValue(0);
     const scale = useSharedValue(0);
     const rotation = useSharedValue(0);
-    const timeoutRef = React.useRef<NodeJS.Timeout | undefined>(undefined);
+    const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     useEffect(() => {
       const destX = Math.cos(particle.angle) * particle.distance;

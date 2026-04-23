@@ -29,7 +29,7 @@ export async function initializeApp(
   onProgress?: (progress: InitializationProgress) => void
 ): Promise<InitializationControl> {
   let cancelled = false;
-  let timeoutId: NodeJS.Timeout;
+  let timeoutId: ReturnType<typeof setTimeout>;
 
   const control: InitializationControl = {
     cancel: () => {

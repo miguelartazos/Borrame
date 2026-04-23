@@ -214,7 +214,7 @@ export const simulateScan = async (
     onProgress?.(progress, currentData);
 
     if (i < steps) {
-      await new Promise((resolve) => setTimeout(resolve, stepDuration));
+      await new Promise<void>((resolve) => setTimeout(resolve, stepDuration));
     }
   }
 

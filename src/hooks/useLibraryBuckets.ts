@@ -49,7 +49,7 @@ export function useLibraryBuckets({
 
   const offsetRef = useRef(0);
   const retryCountRef = useRef(0);
-  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const filterRef = useRef(filter);
   const sortOrderRef = useRef(sortOrder);
 

@@ -4,7 +4,7 @@
  */
 
 import { useMemo } from 'react';
-import { ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import { colors, spacing, radii, typography, semanticColors } from './tokens';
 import { shadows } from './shadows';
 

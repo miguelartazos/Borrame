@@ -1,5 +1,6 @@
 import * as MediaLibrary from 'expo-media-library';
-import { InteractionManager, AppState, AppStateStatus } from 'react-native';
+import { InteractionManager, AppState } from 'react-native';
+import type { AppStateStatus } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { Asset as DBAsset } from '../../db/schema';
 import { insertAssets, getAssetCount, getLatestAssetTimestamp } from '../../db/helpers';
@@ -327,7 +328,7 @@ export async function runInitialIndex(options: IndexOptions = {}): Promise<Index
 
         // Handle pause
         while (control.isPaused()) {
-          await new Promise((resolve) => setTimeout(resolve, 200));
+          await new Promise<void>((resolve) => setTimeout(resolve, 200));
           // Check cancellation during pause
           if (control.isCanceled()) {
             break;
@@ -378,7 +379,7 @@ export async function runInitialIndex(options: IndexOptions = {}): Promise<Index
           await InteractionManager.runAfterInteractions();
         } else {
           // Fallback micro-yield when InteractionManager unavailable
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
         }
       }
 
@@ -392,6 +393,18 @@ export async function runInitialIndex(options: IndexOptions = {}): Promise<Index
         }, 100);
       } catch {
         // ignore background index init failures
+      }
+
+      // Backfill accurate size_bytes in the background so pending-bin totals,
+      // commit-confirmation thresholds, and large-video bundles reflect real
+      // file sizes instead of pixel-area estimates.
+      try {
+        const { startSizeBackfill } = await import('./sizeBackfiller');
+        setTimeout(() => {
+          startSizeBackfill().done.catch(() => {});
+        }, 200);
+      } catch {
+        // ignore background size backfill init failures
       }
 
       // Success haptic feedback when bundle scanning completes

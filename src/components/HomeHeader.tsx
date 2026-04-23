@@ -40,7 +40,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   }));
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: ReturnType<typeof setTimeout>;
     if (!inviteTooltipShown) {
       tooltipOpacity.value = withDelay(
         500,

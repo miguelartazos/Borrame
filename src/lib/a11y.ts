@@ -190,7 +190,7 @@ export const a11yHidden = () => ({
 });
 
 // Focus management helper with cleanup
-let focusTimeoutId: NodeJS.Timeout | null = null;
+let focusTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Sets accessibility focus to a component

@@ -1,5 +1,5 @@
 import { getDatabase } from './migrate';
-import { Asset, Intent } from './schema';
+import type { Asset, Intent } from './schema';
 import { logger } from '../lib/logger';
 
 function generateId(): string {
@@ -108,6 +108,45 @@ export async function backfillMlIds(
     logger.error('Failed to backfill ml_id values', error);
     throw error;
   }
+}
+
+export async function updateAssetSizes(
+  updates: Array<{ id: string; size_bytes: number }>
+): Promise<void> {
+  if (updates.length === 0) return;
+  const db = await getDatabase();
+  await db.runAsync('BEGIN TRANSACTION');
+  try {
+    for (const { id, size_bytes } of updates) {
+      await db.runAsync('UPDATE assets SET size_bytes = ? WHERE id = ?', [
+        size_bytes,
+        id,
+      ]);
+    }
+    await db.runAsync('COMMIT');
+  } catch (error) {
+    await db.runAsync('ROLLBACK');
+    logger.error('Failed to update asset sizes batch', error);
+    throw error;
+  }
+}
+
+export async function getAssetsMissingSize(
+  limit: number
+): Promise<Array<{ id: string; ml_id: string | null; uri: string }>> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{
+    id: string;
+    ml_id: string | null;
+    uri: string;
+  }>(
+    `SELECT id, ml_id, uri FROM assets
+     WHERE size_bytes IS NULL
+     ORDER BY created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
+  return rows;
 }
 
 export async function addIntent(assetId: string, action: 'keep' | 'delete'): Promise<void> {

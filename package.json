@@ -26,12 +26,15 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/slider": "5.2.0",
     "@shopify/flash-list": "2.3.1",
+    "@shopify/react-native-skia": "2.4.18",
     "expo": "^55.0.0",
     "expo-blur": "~55.0.14",
     "expo-clipboard": "~55.0.13",
     "expo-constants": "~55.0.15",
+    "expo-file-system": "~55.0.17",
     "expo-haptics": "~55.0.14",
     "expo-image": "~55.0.9",
+    "expo-image-manipulator": "~55.0.15",
     "expo-linear-gradient": "~55.0.13",
     "expo-linking": "~55.0.14",
     "expo-localization": "~55.0.13",
@@ -39,6 +42,7 @@
     "expo-router": "~55.0.13",
     "expo-sqlite": "~55.0.15",
     "expo-status-bar": "~55.0.5",
+    "expo-video": "~55.0.15",
     "i18next": "^25.3.2",
     "i18next-browser-languagedetector": "^8.2.0",
     "lucide-react-native": "^0.539.0",
@@ -68,7 +72,7 @@
     "jest-circus": "~29.7.0",
     "jest-expo": "~55.0.16",
     "prettier": "^3.6.2",
-    "typescript": "~5.9.2"
+    "typescript": "^6.0.3"
   },
   "private": true,
   "expo": {

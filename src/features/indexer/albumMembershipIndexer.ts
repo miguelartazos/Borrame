@@ -71,7 +71,7 @@ export async function indexAllAlbumMemberships(options: IndexerOptions = {}): Pr
           after = page.endCursor;
 
           // Yield to UI between pages
-          await new Promise((r) => setTimeout(r, 0));
+          await new Promise<void>((r) => setTimeout(r, 0));
         }
         await db.runAsync('COMMIT');
         logger.info(
@@ -136,7 +136,7 @@ export async function indexAlbumsIncremental(
 
           hasNext = page.hasNextPage;
           after = page.endCursor;
-          await new Promise((r) => setTimeout(r, 0));
+          await new Promise<void>((r) => setTimeout(r, 0));
         }
         await db.runAsync('COMMIT');
       } catch (e) {

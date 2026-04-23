@@ -200,7 +200,7 @@ export default function DeckScreen() {
   const isMountedRef = useRef(true);
 
   // Use ref to store timeout ID to prevent memory leaks
-  const milestoneTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const milestoneTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Debounced milestone check to prevent rapid triggers
   const checkMilestone = useCallback(

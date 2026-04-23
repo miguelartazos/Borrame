@@ -385,7 +385,7 @@ export function useDeckAssets(
   useEffect(() => {
     if (pendingCacheQueueRef.current.length > 0) {
       // Defer state updates to avoid render-time setState
-      queueMicrotask(() => {
+      Promise.resolve().then(() => {
         // Cache all queued assets
         pendingCacheQueueRef.current.forEach((asset) => {
           cacheRemovedAsset(asset);

@@ -149,7 +149,7 @@ export class DeletionService {
       // On iOS, verify the assets were actually deleted
       // The API might return true but assets might still exist due to permission issues
       if (Platform.OS === 'ios') {
-        await new Promise((resolve) => setTimeout(resolve, 500)); // Small delay for iOS to process
+        await new Promise<void>((resolve) => setTimeout(resolve, 500)); // Small delay for iOS to process
         const actuallyDeletedMedia = await this.verifyAssetsDeletion(mediaIds, true);
         const failedMedia = mediaIds.filter((id) => !actuallyDeletedMedia.includes(id));
 

@@ -3,7 +3,8 @@
  * Pre-computed shadows for optimal performance
  */
 
-import { Platform, ViewStyle } from 'react-native';
+import { Platform } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import { colors } from './tokens';
 
 // Pre-computed shadow styles for iOS
