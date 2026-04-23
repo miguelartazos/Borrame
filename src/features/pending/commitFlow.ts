@@ -57,11 +57,11 @@ export async function executeCommit(
 ): Promise<{ success: boolean; message: string; permissionError?: boolean }> {
   try {
     logger.info('Starting commit execution');
-    
+
     // First check permissions
     const permissionStatus = await MediaLibrary.getPermissionsAsync(false);
     logger.info('Permission status:', permissionStatus);
-    
+
     if (permissionStatus.status !== 'granted') {
       logger.error('No media library permissions');
       return {
@@ -70,7 +70,7 @@ export async function executeCommit(
         permissionError: true,
       };
     }
-    
+
     // On iOS, check for limited access
     if (Platform.OS === 'ios' && permissionStatus.accessPrivileges === 'limited') {
       logger.error('Limited photo access on iOS - cannot delete');
@@ -91,7 +91,7 @@ export async function executeCommit(
         permissionError: true,
       };
     }
-    
+
     const preview = await buildCommitPreview();
 
     if (preview.eligibleToCommit === 0) {
@@ -105,19 +105,19 @@ export async function executeCommit(
 
     const assets = await getPendingAssets();
     const assetsToDelete = assets.slice(0, preview.eligibleToCommit);
-    
+
     logger.info(`Preparing to delete ${assetsToDelete.length} assets`);
 
     const deletionService = new DeletionService();
     logger.info('Calling DeletionService.executeDelete');
-    
+
     const result = await deletionService.executeDelete(
       assetsToDelete.map((a) => ({
         id: a.id,
         size_bytes: a.size_bytes,
       }))
     );
-    
+
     logger.info('Deletion result:', {
       successCount: result.successCount,
       failureCount: result.failureCount,
@@ -137,13 +137,14 @@ export async function executeCommit(
       logger.error('Permission error during deletion');
       return {
         success: false,
-        message: Platform.OS === 'ios' 
-          ? 'Please grant full photo access in Settings to delete photos'
-          : i18n.t('pending.commit.permissionError'),
+        message:
+          Platform.OS === 'ios'
+            ? 'Please grant full photo access in Settings to delete photos'
+            : i18n.t('pending.commit.permissionError'),
         permissionError: true,
       };
     }
-    
+
     if (result.failureCount > 0 && result.successCount === 0) {
       logger.error('All deletions failed');
       return {
@@ -152,9 +153,11 @@ export async function executeCommit(
         permissionError: true,
       };
     }
-    
+
     if (result.failureCount > 0) {
-      logger.warn(`Partial deletion: ${result.successCount} succeeded, ${result.failureCount} failed`);
+      logger.warn(
+        `Partial deletion: ${result.successCount} succeeded, ${result.failureCount} failed`
+      );
       return {
         success: false,
         message: i18n.t('result.partial', {
@@ -173,15 +176,16 @@ export async function executeCommit(
     };
   } catch (error) {
     logger.error('Commit execution error:', error);
-    
+
     const errorMessage = (error as Error).message || '';
     if (errorMessage.includes('permission') || errorMessage.includes('PHPhotosErrorDomain')) {
       logger.error('Permission-related error detected');
       return {
         success: false,
-        message: Platform.OS === 'ios'
-          ? 'Please grant full photo access in Settings to delete photos'
-          : i18n.t('pending.commit.permissionError'),
+        message:
+          Platform.OS === 'ios'
+            ? 'Please grant full photo access in Settings to delete photos'
+            : i18n.t('pending.commit.permissionError'),
         permissionError: true,
       };
     }

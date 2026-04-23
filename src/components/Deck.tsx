@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, Dimensions, Pressable, Text } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { View, StyleSheet, Dimensions, Pressable, Text, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -12,10 +11,18 @@ import Animated, {
   interpolate,
   Extrapolation,
 } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { PhotoCard } from './PhotoCard';
+import { ActionRail } from './ActionRail';
 import { SwipeTutorialOverlay } from './SwipeTutorialOverlay';
-import { SWIPE_THRESHOLDS, DECK_CONFIG, SPRING_CONFIG } from '../features/deck/constants';
+import { SwipeParticles } from './SwipeParticles';
+import {
+  SWIPE_THRESHOLDS,
+  DECK_CONFIG,
+  SPRING_CONFIG,
+  PHYSICS_CONFIG,
+} from '../features/deck/constants';
 import { useHistory } from '../store/useHistory';
 import { useSettings } from '../store/useSettings';
 import {
@@ -24,6 +31,7 @@ import {
   useSwipeRightAction,
 } from '../hooks/useDeckDecisions';
 import { useImagePrefetch } from '../hooks/useImagePrefetch';
+import { useHaptics } from '../hooks/useHaptics';
 import { analytics } from '../lib/analytics';
 import type { Asset } from '../db/schema';
 
@@ -50,6 +58,8 @@ export function Deck({
 }: DeckProps) {
   const { t } = useTranslation();
   const canUndo = useHistory((s) => s.buffer.length > 0);
+  const { impactAsync } = useHaptics();
+  const [isReduceMotionEnabled, setIsReduceMotionEnabled] = useState(false);
 
   const hasSeenLeftSwipe = useSettings((s) => s.hasSeenLeftSwipeTutorial);
   const hasSeenRightSwipe = useSettings((s) => s.hasSeenRightSwipeTutorial);
@@ -64,20 +74,40 @@ export function Deck({
     direction: 'left',
   });
   const [pendingSwipeDirection, setPendingSwipeDirection] = useState<'left' | 'right' | null>(null);
+  const [particleEffect, setParticleEffect] = useState<{
+    visible: boolean;
+    type: 'delete' | 'keep';
+    x: number;
+    y: number;
+  }>({ visible: false, type: 'delete', x: screenWidth / 2, y: 300 });
 
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
+  const velocityX = useSharedValue(0);
+  const lastHapticZoneRef = useRef(0);
 
   const swipeLeftAction = useSwipeLeftAction();
   const swipeRightAction = useSwipeRightAction();
   const makeDecision = useMakeDecision({
     onDecisionComplete: (assetId, action) => {
+      // Removing the manual index increment here prevents an off-by-one race
+      // when the parent removes the decided asset from the list. After removal,
+      // the next item naturally shifts into the current index.
       onDecide(assetId, action);
-      onIndexChange(Math.min(currentIndex + 1, assets.length - 1));
     },
   });
 
   useImagePrefetch(assets, currentIndex);
+
+  // Check accessibility settings
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setIsReduceMotionEnabled);
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setIsReduceMotionEnabled
+    );
+    return () => subscription?.remove();
+  }, []);
 
   const visibleCards = useMemo(() => {
     return assets.slice(currentIndex, currentIndex + DECK_CONFIG.VISIBLE_CARDS);
@@ -96,28 +126,73 @@ export function Deck({
       const currentCard = visibleCards[0];
       if (!currentCard) return;
 
+      // Trigger particle effect
+      const action = direction === 'left' ? swipeLeftAction : swipeRightAction;
+      setParticleEffect({
+        visible: true,
+        type: action === 'delete' ? 'delete' : 'keep',
+        x: screenWidth / 2,
+        y: 300,
+      });
+
+      // Safe haptic feedback for decision
+      impactAsync(
+        action === 'delete'
+          ? ('Medium' as Haptics.ImpactFeedbackStyle)
+          : ('Light' as Haptics.ImpactFeedbackStyle)
+      );
+
       await makeDecision(currentCard.id, direction);
     },
-    [visibleCards, makeDecision]
+    [visibleCards, makeDecision, swipeLeftAction, swipeRightAction]
   );
 
   const resetPosition = useCallback(() => {
     'worklet';
-    translateX.value = withSpring(0, SPRING_CONFIG.SWIPE_BACK);
-    translateY.value = withSpring(0, SPRING_CONFIG.SWIPE_BACK);
-  }, [translateX, translateY]);
+    if (isReduceMotionEnabled) {
+      // Immediate reset for reduce motion
+      translateX.value = 0;
+      translateY.value = 0;
+    } else {
+      translateX.value = withSpring(0, SPRING_CONFIG.SWIPE_BACK);
+      translateY.value = withSpring(0, SPRING_CONFIG.SWIPE_BACK);
+    }
+  }, [translateX, translateY, isReduceMotionEnabled]);
 
   const animateCardOut = useCallback(
-    (direction: 'left' | 'right') => {
+    (direction: 'left' | 'right', velocity = 0) => {
       'worklet';
-      const exitX = direction === 'left' ? -screenWidth : screenWidth;
-      translateX.value = withTiming(exitX, { duration: DECK_CONFIG.ANIMATION_DURATION }, () => {
-        runOnJS(handleSwipeDecision)(direction);
-        translateX.value = 0;
-        translateY.value = 0;
-      });
+      const exitX = direction === 'left' ? -screenWidth * 1.5 : screenWidth * 1.5;
+      const exitY = Math.abs(velocity) > 1000 ? translateY.value * 0.5 : 0;
+
+      // Faster exit with velocity boost (duration not used with spring)
+
+      if (isReduceMotionEnabled) {
+        // Simple fade out for reduce motion
+        translateX.value = withTiming(exitX, { duration: 200 }, () => {
+          runOnJS(handleSwipeDecision)(direction);
+          translateX.value = 0;
+          translateY.value = 0;
+          velocityX.value = 0;
+        });
+      } else {
+        translateX.value = withSpring(
+          exitX,
+          {
+            ...SPRING_CONFIG.CARD_EXIT,
+            velocity: velocity * PHYSICS_CONFIG.VELOCITY_MULTIPLIER,
+          },
+          () => {
+            runOnJS(handleSwipeDecision)(direction);
+            translateX.value = 0;
+            translateY.value = 0;
+            velocityX.value = 0;
+          }
+        );
+        translateY.value = withSpring(exitY, SPRING_CONFIG.CARD_EXIT);
+      }
     },
-    [translateX, translateY, handleSwipeDecision]
+    [translateX, translateY, velocityX, handleSwipeDecision]
   );
 
   const handleTutorialDone = useCallback(() => {
@@ -157,21 +232,52 @@ export function Deck({
         return;
       }
       // If we've seen the tutorial, perform the swipe
-      animateCardOut(direction);
+      animateCardOut(direction, velocityX.value);
     },
     [hasSeenLeftSwipe, hasSeenRightSwipe, animateCardOut]
   );
 
+  // Expose programmatic swipe method for ActionRail
+  const triggerProgrammaticKeep = useCallback(() => {
+    const direction = swipeRightAction === 'keep' ? 'right' : 'left';
+    checkAndShowTutorial(direction);
+  }, [swipeRightAction, checkAndShowTutorial]);
+
   const panGesture = Gesture.Pan()
     .onUpdate((event) => {
       translateX.value = event.translationX;
-      translateY.value = event.translationY * 0.3;
+      translateY.value = event.translationY * 0.4;
+      velocityX.value = event.velocityX;
 
-      // Haptic feedback at swipe threshold
-      if (Math.abs(event.translationX) > SWIPE_THRESHOLDS.TRANSLATE_X * 0.8) {
-        if (!translateX.value || Math.abs(translateX.value) <= SWIPE_THRESHOLDS.TRANSLATE_X * 0.8) {
-          runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Light);
-        }
+      // Enhanced haptic feedback at multiple zones
+      const absX = Math.abs(event.translationX);
+
+      // Zone 1: Initial threshold
+      if (absX > SWIPE_THRESHOLDS.HAPTIC_ZONE && lastHapticZoneRef.current < 1) {
+        runOnJS(() => {
+          lastHapticZoneRef.current = 1;
+          impactAsync('Light' as Haptics.ImpactFeedbackStyle);
+        })();
+      }
+      // Zone 2: Decision threshold
+      else if (absX > SWIPE_THRESHOLDS.TRANSLATE_X && lastHapticZoneRef.current < 2) {
+        runOnJS(() => {
+          lastHapticZoneRef.current = 2;
+          impactAsync('Medium' as Haptics.ImpactFeedbackStyle);
+        })();
+      }
+      // Zone 3: Committed threshold
+      else if (absX > SWIPE_THRESHOLDS.DECISION_ZONE && lastHapticZoneRef.current < 3) {
+        runOnJS(() => {
+          lastHapticZoneRef.current = 3;
+          impactAsync('Heavy' as Haptics.ImpactFeedbackStyle);
+        })();
+      }
+      // Reset haptic zones when coming back
+      else if (absX < SWIPE_THRESHOLDS.HAPTIC_ZONE * 0.8) {
+        runOnJS(() => {
+          lastHapticZoneRef.current = 0;
+        })();
       }
     })
     .onEnd((event) => {
@@ -182,6 +288,11 @@ export function Deck({
       const shouldSwipeRight =
         event.translationX > SWIPE_THRESHOLDS.TRANSLATE_X ||
         event.velocityX > SWIPE_THRESHOLDS.VELOCITY_X;
+
+      velocityX.value = event.velocityX;
+      runOnJS(() => {
+        lastHapticZoneRef.current = 0;
+      })();
 
       if (shouldSwipeLeft) {
         runOnJS(checkAndShowTutorial)('left');
@@ -197,37 +308,46 @@ export function Deck({
   const effectiveGesture = gestureEnabled ? panGesture : Gesture.Pan().enabled(false);
 
   const handleKeep = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    impactAsync('Light' as Haptics.ImpactFeedbackStyle);
     const direction = swipeRightAction === 'keep' ? 'right' : 'left';
     checkAndShowTutorial(direction);
   };
 
   const handleDelete = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    impactAsync('Light' as Haptics.ImpactFeedbackStyle);
     const direction = swipeLeftAction === 'delete' ? 'left' : 'right';
     checkAndShowTutorial(direction);
   };
 
   const handleUndo = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    impactAsync('Light' as Haptics.ImpactFeedbackStyle);
     onUndo();
     if (currentIndex > 0) {
       onIndexChange(currentIndex - 1);
     }
   };
 
-  const stackAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: interpolate(
-          Math.abs(translateX.value),
-          [0, SWIPE_THRESHOLDS.TRANSLATE_X * 2],
-          [1, 0.95],
-          Extrapolation.CLAMP
-        ),
-      },
-    ],
-  }));
+  const stackAnimatedStyle = useAnimatedStyle(() => {
+    const absX = Math.abs(translateX.value);
+    const scale = interpolate(
+      absX,
+      [0, SWIPE_THRESHOLDS.TRANSLATE_X, SWIPE_THRESHOLDS.DECISION_ZONE * 1.5],
+      [1, 0.97, 0.94],
+      Extrapolation.CLAMP
+    );
+
+    // Subtle rotation of stack
+    const rotate = interpolate(
+      translateX.value,
+      [-SWIPE_THRESHOLDS.DECISION_ZONE, 0, SWIPE_THRESHOLDS.DECISION_ZONE],
+      [-2, 0, 2],
+      Extrapolation.CLAMP
+    );
+
+    return {
+      transform: [{ scale }, { rotate: `${rotate}deg` }],
+    };
+  });
 
   if (visibleCards.length === 0) {
     return null;
@@ -280,6 +400,9 @@ export function Deck({
             );
           })}
       </Animated.View>
+
+      {/* Right-side action rail (Favorite / Share / Add to Album) for the top card */}
+      <ActionRail asset={visibleCards[0]} onSwipeKeep={triggerProgrammaticKeep} />
 
       <View style={styles.buttonContainer}>
         <View style={styles.actionButtonWrapper}>
@@ -344,6 +467,15 @@ export function Deck({
         direction={showTutorial.direction}
         photoUri={visibleCards[0]?.uri}
         onDone={handleTutorialDone}
+      />
+
+      {/* Swipe Particle Effects */}
+      <SwipeParticles
+        visible={particleEffect.visible}
+        type={particleEffect.type}
+        x={particleEffect.x}
+        y={particleEffect.y}
+        onComplete={() => setParticleEffect({ ...particleEffect, visible: false })}
       />
     </GestureHandlerRootView>
   );

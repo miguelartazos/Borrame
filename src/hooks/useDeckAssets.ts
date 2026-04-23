@@ -17,6 +17,7 @@ import {
 } from '../store/useDeckStore';
 import { useLastSuccessfulBatch } from '../store/useIndexStore';
 import type { Asset } from '../db/schema';
+import { AppAlbumService } from '../services/AppAlbumService';
 
 interface UseDeckAssetsOptions {
   monthFilter?: string;
@@ -74,67 +75,123 @@ export function useDeckAssets(
 
     try {
       if (albumId) {
-        // Album-specific initial load: fetch pages from MediaLibrary until we accumulate INITIAL_BATCH_SIZE undecided
-        let after: string | undefined = undefined;
-        let accumulated: Asset[] = [];
-        let hasNextPage = true;
-        while (hasNextPage && accumulated.length < DECK_CONFIG.INITIAL_BATCH_SIZE) {
-          const page = await MediaLibrary.getAssetsAsync({
-            album: albumId as unknown as MediaLibrary.Album,
-            mediaType: MediaLibrary.MediaType.photo,
-            sortBy: [MediaLibrary.SortBy.creationTime],
-            first: DECK_CONFIG.BATCH_SIZE * 2,
-            after,
-          });
-          after = page.endCursor;
-          hasNextPage = page.hasNextPage;
-          // Ensure DB contains these assets
-          const { ensureAssetsExist } = await import('../features/indexer/albumSync');
-          await ensureAssetsExist(page.assets);
-          // Map page to URIs then get undecided subset
-          const { getUndecidedAssetsByUris } = await import('../features/deck/selectors');
-          const undecided = await getUndecidedAssetsByUris(
-            page.assets.map((a) => a.uri),
-            sortOrder
-          );
-          accumulated = [...accumulated, ...undecided];
+        // Album-specific loading with session optimization + resilient fallback
+        const { AlbumService } = await import('../services/albumService');
+        const { AlbumSessionService } = await import('../services/albumSessionService');
+        const { ensureAssetsExist } = await import('../features/indexer/albumSync');
+        const { mapMediaLibraryAssets } = await import('../features/indexer/mappers');
+
+        // Try session path; fallback to direct scan on error or unsupported album
+        let useFallback = false;
+        try {
+          const hasSession = await AlbumSessionService.hasRecentSession(albumId);
+          if (!hasSession) {
+            logger.info('Initializing album session...');
+            await AlbumSessionService.initializeAlbumSession(albumId);
+          }
+        } catch (e) {
+          logger.warn('Album session prep failed, using fallback path', e as Error);
+          useFallback = true;
         }
 
-        const reviewed = await getTotalReviewedCount();
-        // Optimistic available count equals current undecided loaded; refine in background
-        let available = accumulated.length;
-        setAssets(accumulated.slice(0, DECK_CONFIG.INITIAL_BATCH_SIZE));
-        setAvailableCount(available);
-        setReviewedCount(reviewed);
-        setOffset(accumulated.length);
-        setHasMore(hasNextPage || accumulated.length >= DECK_CONFIG.INITIAL_BATCH_SIZE);
+        // For app albums, pull membership list; otherwise use system-session or fallback
+        const isAppAlbum = albumId.startsWith('app_');
+        let mappedAssets: Asset[];
+        let totalUndecided: number;
+        let hasMoreResults: boolean;
 
-        // Background accurate count across entire album
+        if (isAppAlbum) {
+          const ids = await AppAlbumService.listAssets(albumId, DECK_CONFIG.INITIAL_BATCH_SIZE, 0);
+          const { getAssetsByIds } = await import('../db/helpers');
+          // For app albums, directly use the database assets
+          mappedAssets = await getAssetsByIds(ids);
+          totalUndecided = ids.length;
+          hasMoreResults = ids.length === DECK_CONFIG.INITIAL_BATCH_SIZE;
+        } else {
+          let result: { assets: MediaLibrary.Asset[]; hasMore: boolean; totalUndecided: number };
+          if (useFallback) {
+            result = await AlbumService.getUndecidedAssetsForAlbum(
+              albumId,
+              DECK_CONFIG.INITIAL_BATCH_SIZE,
+              0
+            );
+          } else {
+            // Pull first page from precomputed session
+            result = await AlbumSessionService.getUndecidedAssetsFromSession(
+              albumId,
+              DECK_CONFIG.INITIAL_BATCH_SIZE,
+              0
+            );
+          }
+
+          // Ensure these assets exist in our DB
+          await ensureAssetsExist(result.assets);
+
+          // Map MediaLibrary assets to our Asset type
+          mappedAssets = await mapMediaLibraryAssets(result.assets);
+          totalUndecided = result.totalUndecided;
+          hasMoreResults = result.hasMore;
+        }
+
+        // Get progress for this album
+        const albumProgress = await AlbumService.getAlbumProgress(albumId);
+        const reviewed = albumProgress?.decided_assets || 0;
+
+        setAssets(mappedAssets);
+        setAvailableCount(totalUndecided);
+        setReviewedCount(reviewed);
+        setOffset(DECK_CONFIG.INITIAL_BATCH_SIZE);
+        setHasMore(hasMoreResults);
+
+        // Update accurate progress in background
         (async () => {
           try {
-            // Traverse all album pages to gather URIs
-            let endCursor: string | undefined = undefined;
-            let hasMorePages = true;
-            const allUris: string[] = [];
-            while (hasMorePages) {
-              const res = await MediaLibrary.getAssetsAsync({
-                album: albumId as unknown as MediaLibrary.Album,
-                mediaType: MediaLibrary.MediaType.photo,
-                sortBy: [MediaLibrary.SortBy.creationTime],
-                first: 400,
-                after: endCursor,
-              });
-              allUris.push(...res.assets.map((a) => a.uri));
-              endCursor = res.endCursor;
-              hasMorePages = res.hasNextPage;
-            }
-            const { getUndecidedCountByUris } = await import('../features/deck/selectors');
-            const trueCount = await getUndecidedCountByUris(allUris);
-            if (generationRef.current === currentGeneration) {
-              setAvailableCount(trueCount);
+            // Update album progress to get accurate decided count
+            const albumInfo = isAppAlbum
+              ? { title: 'App Album', type: 'user' as const, assetCount: totalUndecided + reviewed }
+              : albumId === 'all-photos'
+                ? {
+                    title: 'All Photos',
+                    type: 'all' as const,
+                    assetCount: totalUndecided + reviewed,
+                  }
+                : await MediaLibrary.getAlbumAsync(albumId).then((a) => {
+                    if (!a) return null;
+                    // Simplified album type determination since AlbumService.determineAlbumType is private
+                    const smartAlbumTitles = [
+                      'Favorites',
+                      'Selfies',
+                      'Screenshots',
+                      'Videos',
+                      'Panoramas',
+                      'Live Photos',
+                      'Bursts',
+                      'Slo-mo',
+                      'Time-lapse',
+                      'Portrait',
+                      'Recently Deleted',
+                      'Hidden',
+                      'Animated',
+                      'Long Exposure',
+                    ];
+                    const albumType = smartAlbumTitles.includes(a.title) ? 'smart' : 'user';
+                    return {
+                      title: a.title,
+                      type: albumType as 'smart' | 'user',
+                      assetCount: a.assetCount || 0,
+                    };
+                  });
+
+            if (albumInfo) {
+              await AlbumService.updateAlbumProgress(
+                albumId,
+                albumInfo.title,
+                albumInfo.type,
+                albumInfo.assetCount
+              );
             }
           } catch {
-            // Silent fail; counter stays optimistic
+            // Silent fail
           }
         })();
       } else {
@@ -186,38 +243,45 @@ export function useDeckAssets(
 
     try {
       if (albumId) {
-        let after: string | undefined = undefined;
-        // Try to extend based on how many we already fetched; not tracking cursor, so just continue paging until we fill batch
-        let collected: Asset[] = [];
-        let hasNextPage = true;
-        while (hasNextPage && collected.length < DECK_CONFIG.BATCH_SIZE) {
-          const page = await MediaLibrary.getAssetsAsync({
-            album: albumId as unknown as MediaLibrary.Album,
-            mediaType: MediaLibrary.MediaType.photo,
-            sortBy: [MediaLibrary.SortBy.creationTime],
-            first: DECK_CONFIG.BATCH_SIZE * 2,
-            after,
-          });
-          after = page.endCursor;
-          hasNextPage = page.hasNextPage;
-          const { ensureAssetsExist } = await import('../features/indexer/albumSync');
-          await ensureAssetsExist(page.assets);
-          const { getUndecidedAssetsByUris } = await import('../features/deck/selectors');
-          const undecided = await getUndecidedAssetsByUris(
-            page.assets.map((a) => a.uri),
-            sortOrder
-          );
-          collected = [...collected, ...undecided];
-        }
+        // Load more album-specific assets
+        const isAppAlbum = albumId.startsWith('app_');
 
-        if (generationRef.current !== currentGeneration) return;
+        if (isAppAlbum) {
+          const ids = await AppAlbumService.listAssets(albumId, DECK_CONFIG.BATCH_SIZE, offset);
+          const { getAssetsByIds } = await import('../db/helpers');
 
-        if (collected.length > 0) {
-          setAssets((prev) => [...prev, ...collected]);
-          setOffset((prev) => prev + collected.length);
-          setHasMore(hasNextPage);
+          if (generationRef.current !== currentGeneration) return;
+
+          if (ids.length > 0) {
+            const mappedAssets = await getAssetsByIds(ids);
+            setAssets((prev) => [...prev, ...mappedAssets]);
+            setOffset((prev) => prev + DECK_CONFIG.BATCH_SIZE);
+            setHasMore(ids.length === DECK_CONFIG.BATCH_SIZE);
+          } else {
+            setHasMore(false);
+          }
         } else {
-          setHasMore(false);
+          const { AlbumService } = await import('../services/albumService');
+          const { ensureAssetsExist } = await import('../features/indexer/albumSync');
+          const { mapMediaLibraryAssets } = await import('../features/indexer/mappers');
+
+          const result = await AlbumService.getUndecidedAssetsForAlbum(
+            albumId,
+            DECK_CONFIG.BATCH_SIZE,
+            offset
+          );
+
+          if (generationRef.current !== currentGeneration) return;
+
+          if (result.assets.length > 0) {
+            await ensureAssetsExist(result.assets);
+            const mappedAssets = await mapMediaLibraryAssets(result.assets);
+            setAssets((prev) => [...prev, ...mappedAssets]);
+            setOffset((prev) => prev + DECK_CONFIG.BATCH_SIZE);
+            setHasMore(result.hasMore);
+          } else {
+            setHasMore(false);
+          }
         }
       } else {
         const newAssets = await getUndecidedAssets({
@@ -252,7 +316,17 @@ export function useDeckAssets(
         setIsLoadingMore(false);
       }
     }
-  }, [filter, offset, hasMore, isLoadingMore, loading, generation, monthFilter, sortOrder, albumId]);
+  }, [
+    filter,
+    offset,
+    hasMore,
+    isLoadingMore,
+    loading,
+    generation,
+    monthFilter,
+    sortOrder,
+    albumId,
+  ]);
 
   const refetch = useCallback(async () => {
     await loadInitialAssets();

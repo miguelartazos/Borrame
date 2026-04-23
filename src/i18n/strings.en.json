@@ -1,7 +1,21 @@
 {
   "landing": {
     "continue": "Continue",
-    "terms": "By using SwipeClean, you agree to our Terms and Privacy Policy."
+    "terms": "By using SwipeClean, you agree to our Terms and Privacy Policy.",
+    "loading": {
+      "preparing": "Getting your photos ready...",
+      "organizing": "Organizing your library...",
+      "indexing": "Indexing your photos...",
+      "albums": "Processing albums...",
+      "finalizing": "Almost there...",
+      "complete": "Ready!",
+      "buttonText": "Loading..."
+    },
+    "error": {
+      "initialization": "Setup failed. Tap to continue anyway.",
+      "timeout": "Taking too long. Tap to skip.",
+      "permission": "Photo access required."
+    }
   },
   "settings": {
     "title": "Settings"
@@ -98,11 +112,19 @@
       "archive": "Archive",
       "save": "Save",
       "swipeLeft": "Swipe left to archive",
-      "swipeRight": "Swipe right to save"
+      "swipeRight": "Swipe right to save",
+      "tapToContinue": "Tap anywhere to continue"
     },
     "albumChip": {
       "selected": "Album: {{title}}"
-    }
+    },
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "share": "Share",
+    "addToAlbum": "Add to album",
+    "favoriteError": "Could not update favorites",
+    "shareError": "Could not share this item",
+    "addToAlbumError": "Could not add to album"
   },
   "paywall": {
     "unlock_bundle_title": "Unlock Smart Detection",
@@ -141,7 +163,28 @@
     "error": "Error",
     "success": "Success",
     "partial": "Partial Success",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "photos": "photos",
+    "soon": "Soon",
+    "loading": "Loading..."
+  },
+  "quickActions": {
+    "title": "Quick Clean",
+    "screenshots": "Screenshots",
+    "largeVideos": "Large Videos",
+    "duplicates": "Duplicates",
+    "oldPhotos": "Old Photos",
+    "blurry": "Blurry"
+  },
+  "storage": {
+    "deviceStorage": "Device Storage",
+    "free": "free",
+    "used": "used",
+    "canFreeUp": "You can free up {{amount}}",
+    "lowSpace": "Storage is running low",
+    "loading": "Loading...",
+    "unavailable": "Storage info unavailable",
+    "unknown": "Unknown"
   },
   "pending": {
     "title": "Pending Bin",
@@ -323,6 +366,9 @@
     "filterTitle": "Filter and sort",
     "sortBy": "Sort by",
     "filterBy": "Type",
+    "smartAlbums": "Smart Albums",
+    "myAlbums": "My Albums",
+    "continueReviewing": "Continue Reviewing",
     "sort": {
       "newest": "Newest first",
       "oldest": "Oldest first"
@@ -360,6 +406,10 @@
   "albumPicker": {
     "title": "Choose album",
     "searchPlaceholder": "Search albums",
-    "allPhotos": "All photos"
+    "allPhotos": "All photos",
+    "create": "Create album",
+    "noResults": "No results",
+    "smartAlbums": "Smart Albums",
+    "myAlbums": "My Albums"
   }
 }

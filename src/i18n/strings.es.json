@@ -99,11 +99,19 @@
       "archive": "Archivo",
       "save": "Guardar",
       "swipeLeft": "Desliza a la izquierda para archivar",
-      "swipeRight": "Desliza a la derecha para guardar"
+      "swipeRight": "Desliza a la derecha para guardar",
+      "tapToContinue": "Toca para continuar"
     },
     "albumChip": {
       "selected": "Álbum: {{title}}"
-    }
+    },
+    "favorite": "Añadir a favoritos",
+    "unfavorite": "Quitar de favoritos",
+    "share": "Compartir",
+    "addToAlbum": "Añadir al álbum",
+    "favoriteError": "No se pudo actualizar favoritos",
+    "shareError": "No se pudo compartir este elemento",
+    "addToAlbumError": "No se pudo añadir al álbum"
   },
   "paywall": {
     "unlock_bundle_title": "Desbloquea Detección Inteligente",
@@ -142,7 +150,28 @@
     "error": "Error",
     "success": "Éxito",
     "partial": "Éxito Parcial",
-    "openSettings": "Abrir Configuración"
+    "openSettings": "Abrir Configuración",
+    "photos": "fotos",
+    "soon": "Pronto",
+    "loading": "Cargando..."
+  },
+  "quickActions": {
+    "title": "Limpieza Rápida",
+    "screenshots": "Capturas",
+    "largeVideos": "Videos Grandes",
+    "duplicates": "Duplicados",
+    "oldPhotos": "Fotos Antiguas",
+    "blurry": "Borrosas"
+  },
+  "storage": {
+    "deviceStorage": "Almacenamiento",
+    "free": "libre",
+    "used": "usado",
+    "canFreeUp": "Puedes liberar {{amount}}",
+    "lowSpace": "Poco espacio disponible",
+    "loading": "Cargando...",
+    "unavailable": "Info no disponible",
+    "unknown": "Desconocido"
   },
   "pending": {
     "title": "Papelera Pendiente",
@@ -324,6 +353,9 @@
     "filterTitle": "Filtrar y ordenar",
     "sortBy": "Ordenar por",
     "filterBy": "Tipo",
+    "smartAlbums": "Álbumes inteligentes",
+    "myAlbums": "Mis álbumes",
+    "continueReviewing": "Continuar revisando",
     "sort": {
       "newest": "Más nuevas",
       "oldest": "Más antiguas"
@@ -361,6 +393,10 @@
   "albumPicker": {
     "title": "Elegir álbum",
     "searchPlaceholder": "Buscar álbumes",
-    "allPhotos": "Todas las fotos"
+    "allPhotos": "Todas las fotos",
+    "create": "Crear álbum",
+    "noResults": "Sin resultados",
+    "smartAlbums": "Álbumes inteligentes",
+    "myAlbums": "Mis álbumes"
   }
 }

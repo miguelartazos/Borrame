@@ -26,6 +26,7 @@ type EventName =
   | 'library_filter_videos'
   | 'library_sort_oldest'
   | 'library_filter_pressed'
+  | 'library_album_pressed'
   | 'album_picker_opened'
   | 'album_selected'
   | 'album_cleared'
@@ -38,7 +39,7 @@ type EventName =
   | 'referrals_code_redeemed';
 
 interface EventParams {
-  deck_opened: { filter: string };
+  deck_opened: { filter: string; source?: string };
   swipe_decide: { action: 'delete' | 'keep'; duration?: number };
   undo: undefined;
   filter_changed: { newFilter: string };
@@ -84,6 +85,13 @@ interface EventParams {
   library_filter_videos: { monthKey: string };
   library_sort_oldest: { monthKey: string };
   library_filter_pressed: undefined;
+  library_album_pressed: {
+    albumId: string;
+    albumTitle: string;
+    albumType: string;
+    assetCount: number;
+    progress: number;
+  };
   album_picker_opened: undefined;
   album_selected: { albumId: string; title?: string };
   album_cleared: undefined;

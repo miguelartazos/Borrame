@@ -31,9 +31,9 @@ import {
 import { PaywallModal } from '../../src/features/paywall/PaywallModal';
 import { formatBytes, formatDate } from '../../src/lib/formatters';
 import { analytics } from '../../src/lib/analytics';
-import { 
-  checkDeletionPermissions, 
-  showPermissionErrorAlert 
+import {
+  checkDeletionPermissions,
+  showPermissionErrorAlert,
 } from '../../src/features/permissions/mediaLibraryHelpers';
 import { logger } from '../../src/lib/logger';
 
@@ -157,7 +157,7 @@ export default function PendingScreen() {
   const handleCommit = useCallback(async () => {
     try {
       logger.info('User initiated commit');
-      
+
       // Check permissions first
       const permissionCheck = await checkDeletionPermissions();
       if (!permissionCheck.hasPermission) {
@@ -169,7 +169,7 @@ export default function PendingScreen() {
         });
         return;
       }
-      
+
       const preview = await buildCommitPreview();
 
       if (!isPro && preview.eligibleToCommit === 0 && preview.pendingCount > 0) {

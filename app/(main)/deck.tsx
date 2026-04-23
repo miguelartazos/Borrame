@@ -8,9 +8,14 @@ import {
   Pressable,
   InteractionManager,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSpring,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { usePermissions } from '../../src/store/usePermissions';
@@ -33,29 +38,44 @@ import { StatsRow } from '../../src/components/StatsRow';
 import { SortingGrid } from '../../src/components/SortingGrid';
 import { useParallaxScrollHandler } from '../../src/components/ParallaxHeroCard';
 import { ConfettiAnimation } from '../../src/components/ConfettiAnimation';
-import { FloatingSwipeButton } from '../../src/components/home/FloatingSwipeButton';
+import { withSequence } from 'react-native-reanimated';
+// import { FloatingSwipeButton } from '../../src/components/home/FloatingSwipeButton';
 import { useDeckAssets } from '../../src/hooks/useDeckAssets';
 import { useUndoLastDecision } from '../../src/hooks/useDeckDecisions';
+import { useAlbumDecisions } from '../../src/hooks/useAlbumDecisions';
 // import { usePendingCount } from '../../src/hooks/usePendingCount';
-import { usePendingSpaceEstimate } from '../../src/store/usePendingStore';
+import { usePendingSpaceEstimate, useRefreshSpaceEstimate } from '../../src/store/usePendingStore';
+import { formatDate } from '../../src/lib/formatters';
 import { LimitedAccessBanner } from '../../src/features/indexer/LimitedAccessBanner';
 import { useDeckFilter } from '../../src/store/useDeckStore';
 import { useGoalError, useGoalStore, useCurrentStreak } from '../../src/store/useGoalStore';
 import { runInitialIndex } from '../../src/features/indexer/indexer';
+import { indexAllAlbumMemberships } from '../../src/features/indexer/albumMembershipIndexer';
 import { migrate } from '../../src/db/migrate';
 import { logger } from '../../src/lib/logger';
 import { analytics } from '../../src/lib/analytics';
 // Removed modal in favor of inline list
 import { AlbumList } from '../../src/components/library/AlbumList';
-import { useDeckSelectedAlbumId, useDeckSelectedAlbumTitle, useDeckSetSelectedAlbum } from '../../src/store/useDeckStore';
+import {
+  useDeckSelectedAlbumId,
+  useDeckSelectedAlbumTitle,
+  useDeckSetSelectedAlbum,
+} from '../../src/store/useDeckStore';
 import { useSettings } from '../../src/store/useSettings';
+import { StorageImpactWidget } from '../../src/components/home/StorageImpactWidget';
+import { QuickActionButtons } from '../../src/components/home/QuickActionButtons';
 
 export default function DeckScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const params = useLocalSearchParams<{
     monthFilter?: string;
     filter?: string;
     sortOrder?: string;
+    albumId?: string;
+    albumTitle?: string;
+    startFromAssetId?: string;
+    filterMode?: string;
   }>();
 
   const status = usePermissions((s) => s.status);
@@ -74,22 +94,80 @@ export default function DeckScreen() {
   const todayFreedMB = useGoalStore((s) => s.todayFreedMB);
   const hasShownConfettiToday = useGoalStore((s) => s.hasShownConfettiToday);
   const markConfettiShown = useGoalStore((s) => s.markConfettiShown);
+  const refreshSpaceEstimate = useRefreshSpaceEstimate();
+  const currentStreak = useCurrentStreak();
 
   const [hasInitialized, setHasInitialized] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [showDeck, setShowDeck] = useState(false);
+  // Auto-open deck view when navigating from Library with album params
+  const [showDeck, setShowDeck] = useState(!!(params.albumId || params.filterMode === 'undecided'));
   const [showConfetti, setShowConfetti] = useState(false);
   const [streakModalVisible, setStreakModalVisible] = useState(false);
   // inline album list; no modal state
+  const [sessionFreedMB, setSessionFreedMB] = useState(0);
+  const lastMilestoneRef = useRef(0);
+
+  // Animated counter for session MB
+  const mbScale = useSharedValue(1);
+  const mbOpacity = useSharedValue(1);
+  const mbGlow = useSharedValue(0);
+
+  // Animated styles
+  const mbAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: mbScale.value }],
+    opacity: mbOpacity.value,
+  }));
+
+  const mbGlowStyle = useAnimatedStyle(() => ({
+    position: 'absolute' as const,
+    width: '120%',
+    height: '120%',
+    backgroundColor: '#FF7A1A',
+    borderRadius: 20,
+    opacity: mbGlow.value,
+    transform: [{ scale: 1 + mbGlow.value * 0.5 }],
+  }));
 
   // Use params filter if provided, otherwise use store filter
   const storeFilter = useDeckFilter();
   const filter = params.filter || storeFilter;
 
-  const { scrollY, scrollHandler } = useParallaxScrollHandler();
+  const { scrollHandler } = useParallaxScrollHandler();
   const selectedAlbumId = useDeckSelectedAlbumId();
   const selectedAlbumTitle = useDeckSelectedAlbumTitle();
   const setSelectedAlbum = useDeckSetSelectedAlbum();
+
+  // Set album from params if provided
+  useEffect(() => {
+    if (params.albumId && params.albumId !== selectedAlbumId) {
+      setSelectedAlbum(params.albumId, params.albumTitle || null);
+    }
+  }, [params.albumId, params.albumTitle, selectedAlbumId, setSelectedAlbum]);
+
+  // Always prefer the album coming from navigation params if provided
+  const effectiveAlbumId = (params.albumId as string | undefined) || selectedAlbumId || undefined;
+
+  // Clear selected album when leaving deck screen to avoid leaking into home widgets
+  useEffect(() => {
+    return () => {
+      // Clear any param-driven album selection to avoid leaking to other screens
+      setSelectedAlbum(null, undefined);
+    };
+  }, [setSelectedAlbum]);
+
+  // Watch for navigation from Library tab with album params
+  useEffect(() => {
+    // When album params are provided, open deck view
+    if (params.albumId && !showDeck) {
+      setShowDeck(true);
+      startSession();
+      setSessionFreedMB(0);
+      analytics.track('deck_opened', {
+        filter,
+        source: 'library_album',
+      });
+    }
+  }, [params.albumId, params.albumTitle, showDeck, filter, startSession]);
 
   const canLoadAssets = status === 'granted' || status === 'limited';
   const {
@@ -105,7 +183,7 @@ export default function DeckScreen() {
   } = useDeckAssets((params.filter || storeFilter) as FilterType, canLoadAssets && hasInitialized, {
     monthFilter: params.monthFilter,
     sortOrder: params.sortOrder as 'newest' | 'oldest' | undefined,
-    albumId: selectedAlbumId || undefined,
+    albumId: effectiveAlbumId,
   });
 
   const undoLastDecision = useUndoLastDecision();
@@ -149,25 +227,86 @@ export default function DeckScreen() {
     [hasShownConfettiToday, markConfettiShown, hapticFeedback]
   );
 
+  const { recordDecision } = useAlbumDecisions();
+
   // Handle card decision (swipe or button press)
   const handleDecide = useCallback(
-    (assetId: string, action: 'delete' | 'keep') => {
+    async (assetId: string, action: 'delete' | 'keep') => {
       // Get asset BEFORE removing it to avoid race condition
       const asset = assets.find((a) => a.id === assetId);
 
       // Remove from UI
       removeAsset(assetId);
 
+      // Record decision for album progress if in album mode
+      await recordDecision(assetId, action);
+
       // Track space freed if deleting and asset was found
       if (action === 'delete' && asset?.size_bytes) {
         const freedMB = asset.size_bytes / (1024 * 1024);
         recordActivity(0, freedMB);
+        setSessionFreedMB((prev) => prev + freedMB);
 
-        // Trigger milestone check (debounced)
+        // Enhanced counter animation with glow
+        mbScale.value = withSequence(
+          withSpring(1.2, { damping: 10, stiffness: 300 }),
+          withSpring(1, { damping: 15, stiffness: 250 })
+        );
+
+        // Glow pulse effect
+        mbGlow.value = withSequence(
+          withTiming(0.3, { duration: 150 }),
+          withTiming(0, { duration: 400 })
+        );
+
+        // Quick opacity flash
+        mbOpacity.value = withSequence(
+          withTiming(0.7, { duration: 50 }),
+          withTiming(1, { duration: 100 })
+        );
+
+        // Check for mini-milestones (10, 25, 50, 100 MB)
+        const totalFreed = sessionFreedMB + freedMB;
+        const milestones = [10, 25, 50, 100, 250, 500];
+        const currentMilestone = milestones.filter((m) => m <= totalFreed).pop() || 0;
+
+        if (currentMilestone > lastMilestoneRef.current) {
+          lastMilestoneRef.current = currentMilestone;
+
+          // Enhanced animation for milestones
+          mbScale.value = withSequence(
+            withSpring(1.4, { damping: 8, stiffness: 400 }),
+            withSpring(1.1, { damping: 10, stiffness: 300 }),
+            withSpring(1, { damping: 12, stiffness: 250 })
+          );
+
+          // Stronger glow for milestones
+          mbGlow.value = withSequence(
+            withTiming(0.6, { duration: 200 }),
+            withTiming(0.3, { duration: 300 }),
+            withTiming(0, { duration: 500 })
+          );
+
+          // Celebration haptic
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+
+        // Trigger major milestone check (500MB for confetti)
         checkMilestone(todayFreedMB + freedMB);
       }
     },
-    [removeAsset, assets, recordActivity, todayFreedMB, checkMilestone]
+    [
+      removeAsset,
+      assets,
+      recordActivity,
+      todayFreedMB,
+      checkMilestone,
+      recordDecision,
+      mbScale,
+      mbGlow,
+      mbOpacity,
+      sessionFreedMB,
+    ]
   );
 
   // Handle undo action
@@ -190,8 +329,11 @@ export default function DeckScreen() {
   const toggleDeckView = useCallback(() => {
     if (!showDeck) {
       startSession();
+      setSessionFreedMB(0);
       // Track deck opened with current filter
-      analytics.track('deck_opened', { filter });
+      analytics.track('deck_opened', {
+        filter,
+      });
     } else {
       endSession();
       // Track session end (no specific event for this yet)
@@ -209,16 +351,36 @@ export default function DeckScreen() {
     }
   }, []);
 
-  // Initialize database and indexing
+  // Initialize database and indexing (only if not already done)
   useEffect(() => {
     isMountedRef.current = true;
 
     async function initialize() {
       if (!canLoadAssets) return;
 
+      // Check if already initialized from welcome screen
+      const { isAppInitialized } = await import('../../src/services/initializationService');
+      const alreadyInitialized = await isAppInitialized();
+
+      if (alreadyInitialized) {
+        // Already initialized from welcome screen
+        if (isMountedRef.current) {
+          setHasInitialized(true);
+          analytics.track('deck_opened', { filter });
+        }
+        return;
+      }
+
+      // Fallback initialization for edge cases (e.g. direct navigation)
       try {
         await migrate();
         const control = await runInitialIndex();
+        // Ensure album membership index is ready before enabling deck
+        try {
+          await indexAllAlbumMemberships();
+        } catch (e) {
+          logger.warn('Album membership indexing failed (continuing)', e as Error);
+        }
         if (isMountedRef.current) {
           indexControlRef.current = control;
           setHasInitialized(true);
@@ -259,6 +421,10 @@ export default function DeckScreen() {
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       if (nextAppState === 'active') {
         refreshStatus();
+        // Clear album cache when app comes to foreground
+        import('../../src/services/albumService').then(({ AlbumService }) => {
+          AlbumService.clearAlbumCache();
+        });
       }
     });
 
@@ -304,9 +470,6 @@ export default function DeckScreen() {
         ].filter((g) => g.assets.length > 0)
       : [];
 
-  // Use all hooks before any conditional returns
-  const currentStreak = useCurrentStreak();
-  
   // Calculate stats
   const sortedPercentage = Math.round((reviewedCount / Math.max(availableCount, 1)) * 100);
   const spaceToClear = Math.max(0, Math.round(spaceEstimate / (1024 * 1024)));
@@ -336,7 +499,18 @@ export default function DeckScreen() {
           <View className="flex-1">
             <View className="px-4 py-3">
               <Pressable
-                onPress={toggleDeckView}
+                onPress={() => {
+                  // If navigated from Library with album, clear album and close deck
+                  if (params.albumId || params.filterMode === 'undecided') {
+                    setSelectedAlbum(null, undefined);
+                    endSession();
+                    setShowDeck(false);
+                    // Clear navigation params
+                    router.replace('/(main)/deck');
+                  } else {
+                    toggleDeckView();
+                  }
+                }}
                 className="p-2"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
@@ -359,7 +533,18 @@ export default function DeckScreen() {
           <View className="flex-1">
             <View className="px-4 py-3">
               <Pressable
-                onPress={toggleDeckView}
+                onPress={() => {
+                  // If navigated from Library with album, clear album and close deck
+                  if (params.albumId || params.filterMode === 'undecided') {
+                    setSelectedAlbum(null, undefined);
+                    endSession();
+                    setShowDeck(false);
+                    // Clear navigation params
+                    router.replace('/(main)/deck');
+                  } else {
+                    toggleDeckView();
+                  }
+                }}
                 className="p-2"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
@@ -384,18 +569,40 @@ export default function DeckScreen() {
         <StatusBar barStyle="light-content" />
         <ErrorBoundary>
           <View className="flex-1">
-            {/* Header with back button and counter */}
+            {/* Header with Listo, date, and session MB */}
             <View className="px-4 py-3 flex-row items-center justify-between">
               <Pressable
-                onPress={toggleDeckView}
+                onPress={() => {
+                  // If navigated from Library with album, clear album and close deck
+                  if (params.albumId || params.filterMode === 'undecided') {
+                    setSelectedAlbum(null, undefined);
+                    endSession();
+                    setShowDeck(false);
+                    // Clear navigation params
+                    router.replace('/(main)/deck');
+                  } else {
+                    toggleDeckView();
+                  }
+                  // Ensure pending estimate refreshes when leaving deck
+                  refreshSpaceEstimate();
+                }}
                 className="p-2"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
                 <Text className="text-white text-base">{t('common.done') || 'Done'}</Text>
               </Pressable>
-              <Text className="text-gray-400 text-sm">
-                {t('deck.counter', { reviewed: reviewedCount, available: availableCount })}
+              <Text className="text-white text-sm">
+                {formatDate(assets[currentIndex]?.created_at || Date.now())}
               </Text>
+              <View className="relative items-center justify-center">
+                <Animated.View style={mbGlowStyle} />
+                <Animated.Text
+                  className="text-primary text-sm font-semibold"
+                  style={mbAnimatedStyle}
+                >
+                  {`${Math.max(0, Math.round(sessionFreedMB * 10) / 10)} MB`}
+                </Animated.Text>
+              </View>
             </View>
 
             {/* Selected album chip */}
@@ -408,7 +615,9 @@ export default function DeckScreen() {
                     setSelectedAlbum(null, undefined);
                   }}
                 >
-                  <Text className="text-gray-300 text-xs">{t('deck.albumChip.selected', { title: selectedAlbumTitle || 'Album' })}</Text>
+                  <Text className="text-gray-300 text-xs">
+                    {t('deck.albumChip.selected', { title: selectedAlbumTitle || 'Album' })}
+                  </Text>
                 </Pressable>
               </View>
             )}
@@ -455,13 +664,19 @@ export default function DeckScreen() {
               }}
             />
 
+            {/* Storage Impact Widget - NEW */}
+            <StorageImpactWidget />
+
             {/* Streak / Goal Card */}
             <StreakCard
               currentStreak={currentStreak}
               onPressGoal={() => setStreakModalVisible(true)}
             />
 
-            {/* On This Day carousel directly under streak card */}
+            {/* Stats summary row: sorted % and to delete (moved above On This Day) */}
+            <StatsRow sortedPercentage={sortedPercentage} spaceToClear={spaceToClear} />
+
+            {/* On This Day carousel */}
             <PhotoCarousel
               photoGroups={photoGroups}
               onGroupPress={(group) => {
@@ -473,8 +688,8 @@ export default function DeckScreen() {
               }}
             />
 
-            {/* Stats summary row: sorted % and to delete */}
-            <StatsRow sortedPercentage={sortedPercentage} spaceToClear={spaceToClear} />
+            {/* Quick Action Buttons - NEW */}
+            <QuickActionButtons />
 
             {/* Inline albums list */}
             <View className="mt-2">
@@ -556,8 +771,8 @@ export default function DeckScreen() {
           </View>
         </Animated.ScrollView>
 
-        {/* Floating CTA Button */}
-        {availableCount > 0 && !showDeck && <FloatingSwipeButton scrollY={scrollY} />}
+        {/* Floating CTA Button - Removed */}
+        {/* {availableCount > 0 && !showDeck && <FloatingSwipeButton scrollY={scrollY} />} */}
 
         {/* Streak modal */}
         <StreakModal visible={streakModalVisible} onClose={() => setStreakModalVisible(false)} />

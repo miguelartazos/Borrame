@@ -10,7 +10,7 @@ import {
   OnThisDayCard,
   SmartBundlesGrid,
   LibraryBuckets,
-  FloatingSwipeButton,
+  // FloatingSwipeButton,
 } from '../../components/home';
 import ProgressTrackerSkeleton from '../../components/home/ProgressTrackerSkeleton';
 import ActionHeroSkeleton from '../../components/home/ActionHeroSkeleton';
@@ -42,7 +42,7 @@ export const HomeScreen = memo<HomeScreenProps>(
     }, []);
 
     const progressTrackerData = useProgressTracker(handleAdjustGoal);
-    
+
     // Handle navigation to deck with chip filter
     const handleNavigateToDeck = useCallback(() => {
       if (onNavigateToDeck) {
@@ -51,16 +51,19 @@ export const HomeScreen = memo<HomeScreenProps>(
         router.push('/(main)/deck');
       }
     }, [onNavigateToDeck, router]);
-    
+
     // Handle chip selection and navigation
-    const handleChipPress = useCallback((chipId: ChipData['id']) => {
-      selectChip(chipId);
-      // Navigate to deck with filter parameter
-      router.push({
-        pathname: '/(main)/deck',
-        params: { filter: chipId }
-      });
-    }, [selectChip, router]);
+    const handleChipPress = useCallback(
+      (chipId: ChipData['id']) => {
+        selectChip(chipId);
+        // Navigate to deck with filter parameter
+        router.push({
+          pathname: '/(main)/deck',
+          params: { filter: chipId },
+        });
+      },
+      [selectChip, router]
+    );
 
     const scrollHandler = useAnimatedScrollHandler({
       onScroll: (event) => {
@@ -131,8 +134,8 @@ export const HomeScreen = memo<HomeScreenProps>(
           <LibraryBuckets onBucketPress={onNavigateToLibrary} testID="homeScreen_libraryBuckets" />
         </AnimatedScrollView>
 
-        <FloatingSwipeButton />
-        
+        {/* <FloatingSwipeButton /> */}
+
         <StreakModal visible={showGoalModal} onClose={() => setShowGoalModal(false)} />
       </View>
     );

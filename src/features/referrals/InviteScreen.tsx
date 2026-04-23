@@ -22,11 +22,16 @@ export function InviteScreen() {
 
   return (
     <View className="flex-1 bg-dark-100">
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+      >
         <InviteCodeCard testID="invite_code_card" />
 
         <View className="px-4 mt-6">
-          <Text className="text-white text-2xl font-semibold mb-1">{t('referrals.earnRewards')}</Text>
+          <Text className="text-white text-2xl font-semibold mb-1">
+            {t('referrals.earnRewards')}
+          </Text>
           <Text className="text-gray-500">
             {t('referrals.friendsJoinedProgress', { current: joined, target: nextThreshold })}
           </Text>
@@ -37,9 +42,14 @@ export function InviteScreen() {
 
       <View className="px-4 pb-8">
         <Pressable onPress={shareInvite} className="bg-white rounded-2xl py-4 items-center">
-          <Text className="text-black text-base font-semibold">{t('referrals.inviteFriendsCta')}</Text>
+          <Text className="text-black text-base font-semibold">
+            {t('referrals.inviteFriendsCta')}
+          </Text>
         </Pressable>
-        <Pressable onPress={() => setRedeemVisible(true)} className="rounded-2xl py-4 items-center mt-3">
+        <Pressable
+          onPress={() => setRedeemVisible(true)}
+          className="rounded-2xl py-4 items-center mt-3"
+        >
           <Text className="text-white/90 text-base">{t('referrals.redeemCodeCta')}</Text>
         </Pressable>
       </View>
@@ -48,5 +58,3 @@ export function InviteScreen() {
     </View>
   );
 }
-
-

@@ -9,6 +9,8 @@ export interface ColorTokens {
   card: string;
   /** Surface background - secondary elevated surfaces */
   surface: string;
+  /** Elevated surface background - tertiary elevated surfaces */
+  surfaceElevated: string;
   /** Primary text color - high contrast */
   textPrimary: string;
   /** Secondary text color - medium contrast */

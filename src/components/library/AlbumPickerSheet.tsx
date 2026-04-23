@@ -1,6 +1,11 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, Text, Pressable, TextInput, FlatList, StyleSheet, Image } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as MediaLibrary from 'expo-media-library';
 import { X, Check } from 'lucide-react-native';
@@ -27,7 +32,12 @@ const SHEET_HEIGHT = 520;
 const BACKDROP_OPACITY = 0.5;
 const SPRING = { damping: 24, stiffness: 320, mass: 0.9 };
 
-export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: AlbumPickerSheetProps) {
+export function AlbumPickerSheet({
+  visible,
+  selectedId,
+  onSelect,
+  onClose,
+}: AlbumPickerSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const haptic = useSettings((s) => s.hapticFeedback);
@@ -55,14 +65,24 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
         if (!mounted) return;
         const list = systemAlbums
           .filter((a) => (a.assetCount || 0) > 0)
-          .map((a) => ({ id: String(a.id), title: a.title || 'Album', assetCount: a.assetCount || 0 }))
+          .map((a) => ({
+            id: String(a.id),
+            title: a.title || 'Album',
+            assetCount: a.assetCount || 0,
+          }))
           .sort((a, b) => b.assetCount - a.assetCount);
         // Load one preview image per album (best-effort)
+        // Import AlbumService for cached fetch
+        const { AlbumService } = await import('../../services/albumService');
         const thumbs = await Promise.all(
           list.slice(0, 50).map(async (al) => {
             try {
+              // Use cached album fetch
+              const albumObj = await AlbumService.getCachedAlbum(al.id);
+              if (!albumObj) return undefined;
+
               const res = await MediaLibrary.getAssetsAsync({
-                album: (al.id as unknown) as MediaLibrary.Album,
+                album: albumObj,
                 first: 1,
                 sortBy: [MediaLibrary.SortBy.creationTime],
                 mediaType: MediaLibrary.MediaType.photo,
@@ -105,28 +125,45 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
   return (
     <>
       <Animated.View
-        style={[{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' }, backdropStyle]}
+        style={[
+          { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
+          backdropStyle,
+        ]}
         pointerEvents={visible ? 'auto' : 'none'}
       >
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('common.close')} />
       </Animated.View>
       <Animated.View
-        style={[{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: theme.colors.surface,
-          borderTopLeftRadius: theme.radii.xl,
-          borderTopRightRadius: theme.radii.xl,
-          paddingBottom: insets.bottom + 12,
-        }, sheetStyle]}
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: theme.colors.surface,
+            borderTopLeftRadius: theme.radii.xl,
+            borderTopRightRadius: theme.radii.xl,
+            paddingBottom: insets.bottom + 12,
+          },
+          sheetStyle,
+        ]}
       >
         <View style={{ alignItems: 'center', paddingVertical: 10 }}>
-          <View style={{ width: 36, height: 4, backgroundColor: theme.colors.line, borderRadius: 2 }} />
+          <View
+            style={{ width: 36, height: 4, backgroundColor: theme.colors.line, borderRadius: 2 }}
+          />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Text style={{ flex: 1, fontSize: 18, fontWeight: '600', color: theme.colors.textPrimary }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            paddingBottom: 8,
+          }}
+        >
+          <Text
+            style={{ flex: 1, fontSize: 18, fontWeight: '600', color: theme.colors.textPrimary }}
+          >
             {t('albumPicker.title')}
           </Text>
           <Pressable onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -149,7 +186,10 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
             accessibilityLabel={t('albumPicker.searchPlaceholder')}
           />
         </View>
-        <Pressable onPress={() => handleSelect(null)} style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Pressable
+          onPress={() => handleSelect(null)}
+          style={{ paddingHorizontal: 16, paddingVertical: 12 }}
+        >
           <View
             style={{
               flexDirection: 'row',
@@ -161,7 +201,12 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
             }}
             accessibilityLabel={t('albumPicker.allPhotos')}
           >
-            <Text style={{ color: selectedId ? theme.colors.textPrimary : theme.colors.primary, fontWeight: '600' }}>
+            <Text
+              style={{
+                color: selectedId ? theme.colors.textPrimary : theme.colors.primary,
+                fontWeight: '600',
+              }}
+            >
               {t('albumPicker.allPhotos')}
             </Text>
             {!selectedId && <Check size={18} color={theme.colors.primary} />}
@@ -171,7 +216,10 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
           data={filtered}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <Pressable onPress={() => handleSelect(item)} style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+            <Pressable
+              onPress={() => handleSelect(item)}
+              style={{ paddingHorizontal: 16, paddingVertical: 8 }}
+            >
               <View
                 style={{
                   flexDirection: 'row',
@@ -225,5 +273,3 @@ export function AlbumPickerSheet({ visible, selectedId, onSelect, onClose }: Alb
     </>
   );
 }
-
-

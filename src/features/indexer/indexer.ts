@@ -183,6 +183,8 @@ export function mapAssetToDBSchema(
   const bundleMetadata = detectBundleMetadata(asset);
 
   return {
+    // Persist MediaLibrary asset id so we can reference it for deletion
+    ml_id: (asset as unknown as { id?: string }).id || null,
     uri: asset.uri,
     filename: asset.filename || null,
     width: asset.width || null,
@@ -260,7 +262,7 @@ function cleanupAppStateHandler(): void {
 
 // Main indexing function with start lock
 export async function runInitialIndex(options: IndexOptions = {}): Promise<IndexControl> {
-  const { pageSize = 200 } = options;
+  const { pageSize = 100 } = options; // Smaller chunks for better responsiveness
   const store = useIndexStore.getState();
   const permStore = usePermissions.getState();
 
@@ -381,6 +383,16 @@ export async function runInitialIndex(options: IndexOptions = {}): Promise<Index
       }
 
       logger.info(`Indexing completed: ${indexedCount} photos indexed`);
+
+      // After initial indexing completes, run a background album membership index
+      try {
+        const { indexAllAlbumMemberships } = await import('./albumMembershipIndexer');
+        setTimeout(() => {
+          indexAllAlbumMemberships().catch(() => {});
+        }, 100);
+      } catch {
+        // ignore background index init failures
+      }
 
       // Success haptic feedback when bundle scanning completes
       const hapticFeedback = useSettings.getState().hapticFeedback;

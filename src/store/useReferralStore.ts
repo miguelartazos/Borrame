@@ -41,9 +41,21 @@ export const useReferralStore = create<ReferralState>()(
       invitedCount: 0,
       joinedCount: 0,
       tiers: [
-        { threshold: 1, titleKey: 'referrals.rewards.swipesPerFriend', subtitleKey: 'referrals.rewards.perFriend' },
-        { threshold: 3, titleKey: 'referrals.rewards.monthPro', subtitleKey: 'referrals.rewards.forFriends' },
-        { threshold: 8, titleKey: 'referrals.rewards.yearPro', subtitleKey: 'referrals.rewards.forFriends' },
+        {
+          threshold: 1,
+          titleKey: 'referrals.rewards.swipesPerFriend',
+          subtitleKey: 'referrals.rewards.perFriend',
+        },
+        {
+          threshold: 3,
+          titleKey: 'referrals.rewards.monthPro',
+          subtitleKey: 'referrals.rewards.forFriends',
+        },
+        {
+          threshold: 8,
+          titleKey: 'referrals.rewards.yearPro',
+          subtitleKey: 'referrals.rewards.forFriends',
+        },
       ],
       lastUpdated: Date.now(),
 
@@ -106,7 +118,11 @@ export const useReferralStore = create<ReferralState>()(
     {
       name: 'referrals-store',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ myCode: s.myCode, invitedCount: s.invitedCount, joinedCount: s.joinedCount }),
+      partialize: (s) => ({
+        myCode: s.myCode,
+        invitedCount: s.invitedCount,
+        joinedCount: s.joinedCount,
+      }),
     }
   )
 );
@@ -120,4 +136,3 @@ export const useShareInvite = () => useReferralStore((s) => s.shareInvite);
 export const useCopyInviteCode = () => useReferralStore((s) => s.copyCode);
 export const useRedeemCode = () => useReferralStore((s) => s.redeemCode);
 export const useFetchOrCreateCode = () => useReferralStore((s) => s.fetchOrCreateCode);
-

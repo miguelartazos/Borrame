@@ -113,7 +113,7 @@ export const ActionHeroCard = memo<ActionHeroCardProps>(
     const blurryScale = useSharedValue(1);
     const similarScale = useSharedValue(1);
     const videosScale = useSharedValue(1);
-    
+
     const chipScaleMap = useMemo(
       () => ({
         todo: todoScale,

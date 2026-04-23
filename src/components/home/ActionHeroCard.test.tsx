@@ -217,7 +217,10 @@ describe('ActionHeroCard', () => {
       rerender(<ActionHeroCard {...defaultProps} />);
 
       // Update with different chip count
-      const newChips = [...defaultChips.slice(0, -1), { id: 'newchip' as any, label: 'New', count: 10 }];
+      const newChips = [
+        ...defaultChips.slice(0, -1),
+        { id: 'newchip' as any, label: 'New', count: 10 },
+      ];
       rerender(<ActionHeroCard {...defaultProps} chips={newChips} />);
 
       // No errors should occur

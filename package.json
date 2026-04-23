@@ -25,8 +25,10 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.1.2",
     "@react-native-community/slider": "^4.5.7",
+    "@shopify/flash-list": "^2.0.3",
     "expo": "~53.0.20",
     "expo-blur": "~14.1.5",
+    "expo-clipboard": "~7.1.5",
     "expo-haptics": "~14.1.4",
     "expo-image": "^2.4.0",
     "expo-linear-gradient": "~14.1.5",
@@ -49,8 +51,7 @@
     "react-native-screens": "~4.11.1",
     "react-native-svg": "15.11.2",
     "tailwindcss": "^3.4.17",
-    "zustand": "^5.0.7",
-    "expo-clipboard": "~7.1.5"
+    "zustand": "^5.0.7"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

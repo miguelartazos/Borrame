@@ -16,10 +16,11 @@ export async function insertAssets(assets: Omit<Asset, 'id'>[]): Promise<void> {
 
   try {
     const placeholders = assets
-      .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .join(', ');
     const values = assets.flatMap((asset) => [
       generateId(),
+      (asset as any).ml_id ?? null,
       asset.uri,
       asset.filename,
       asset.size_bytes,
@@ -38,7 +39,7 @@ export async function insertAssets(assets: Omit<Asset, 'id'>[]): Promise<void> {
 
     const sql = `
       INSERT OR IGNORE INTO assets (
-        id, uri, filename, size_bytes, width, height, created_at, is_screenshot,
+        id, ml_id, uri, filename, size_bytes, width, height, created_at, is_screenshot,
         is_blurry, is_burst, is_whatsapp, is_video, duration_ms, mime_type, content_hash
       )
       VALUES ${placeholders}
@@ -59,11 +60,12 @@ export async function upsertAsset(asset: Omit<Asset, 'id'>, id?: string): Promis
 
   await db.runAsync(
     `INSERT OR REPLACE INTO assets (
-       id, uri, filename, size_bytes, width, height, created_at, is_screenshot,
+       id, ml_id, uri, filename, size_bytes, width, height, created_at, is_screenshot,
        is_blurry, is_burst, is_whatsapp, is_video, duration_ms, mime_type, content_hash
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       assetId,
+      (asset as any).ml_id ?? null,
       asset.uri,
       asset.filename,
       asset.size_bytes,
@@ -82,6 +84,30 @@ export async function upsertAsset(asset: Omit<Asset, 'id'>, id?: string): Promis
   );
 
   return assetId;
+}
+
+export async function backfillMlIds(
+  rows: Array<{ uri: string; ml_id?: string | null }>
+): Promise<void> {
+  if (!rows.length) return;
+  const db = await getDatabase();
+  // Use transaction for batch update
+  await db.runAsync('BEGIN TRANSACTION');
+  try {
+    for (const row of rows) {
+      if (row.ml_id) {
+        await db.runAsync(
+          `UPDATE assets SET ml_id = ? WHERE uri = ? AND (ml_id IS NULL OR ml_id = '')`,
+          [row.ml_id, row.uri]
+        );
+      }
+    }
+    await db.runAsync('COMMIT');
+  } catch (error) {
+    await db.runAsync('ROLLBACK');
+    logger.error('Failed to backfill ml_id values', error);
+    throw error;
+  }
 }
 
 export async function addIntent(assetId: string, action: 'keep' | 'delete'): Promise<void> {
@@ -173,6 +199,68 @@ export async function getAssetsByIds(assetIds: string[]): Promise<Asset[]> {
   return result;
 }
 
+/**
+ * Resolves an asset by either its DB id or its MediaLibrary id (ml_id).
+ * Returns both ids if found; otherwise null.
+ */
+export async function getAssetIdPairByAnyId(
+  idOrMlId: string
+): Promise<{ dbId: string; mlId: string | null } | null> {
+  try {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<{ id: string; ml_id: string | null }>(
+      'SELECT id, ml_id FROM assets WHERE id = ? OR ml_id = ? LIMIT 1',
+      [idOrMlId, idOrMlId]
+    );
+    if (!row) return null;
+    return { dbId: row.id, mlId: row.ml_id ?? null };
+  } catch (error) {
+    logger.error('Failed to resolve asset id pair', error);
+    return null;
+  }
+}
+
+export async function getDbIdByMlId(mlId: string): Promise<string | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ id: string }>(
+    'SELECT id FROM assets WHERE ml_id = ? LIMIT 1',
+    [mlId]
+  );
+  return row?.id ?? null;
+}
+
+export async function getMlIdByDbId(dbId: string): Promise<string | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ ml_id: string | null }>(
+    'SELECT ml_id FROM assets WHERE id = ? LIMIT 1',
+    [dbId]
+  );
+  return row?.ml_id ?? null;
+}
+
+/**
+ * Batch-resolves DB asset ids for a list of MediaLibrary ids.
+ * Returns a map of ml_id -> db id.
+ */
+export async function getDbIdsByMlIds(mlIds: string[]): Promise<Map<string, string>> {
+  const mapping = new Map<string, string>();
+  if (mlIds.length === 0) return mapping;
+  const db = await getDatabase();
+  const chunkSize = 500;
+  for (let i = 0; i < mlIds.length; i += chunkSize) {
+    const chunk = mlIds.slice(i, i + chunkSize);
+    const placeholders = chunk.map(() => '?').join(',');
+    const rows = await db.getAllAsync<{ id: string; ml_id: string }>(
+      `SELECT id, ml_id FROM assets WHERE ml_id IN (${placeholders})`,
+      chunk
+    );
+    for (const row of rows) {
+      if (row.ml_id) mapping.set(String(row.ml_id), row.id);
+    }
+  }
+  return mapping;
+}
+
 export async function getUnprocessedAssets(limit: number = 100): Promise<Asset[]> {
   const db = await getDatabase();
 
@@ -222,4 +310,40 @@ export async function getProcessedCount(): Promise<{ kept: number; deleted: numb
   }
 
   return counts;
+}
+
+// Local favorites (app-scoped)
+export async function addFavorite(assetId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('INSERT OR REPLACE INTO favorites (asset_id, created_at) VALUES (?, ?)', [
+    assetId,
+    Date.now(),
+  ]);
+}
+
+export async function removeFavorite(assetId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM favorites WHERE asset_id = ?', [assetId]);
+}
+
+export async function isFavorite(assetId: string): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ asset_id: string }>(
+    'SELECT asset_id FROM favorites WHERE asset_id = ?',
+    [assetId]
+  );
+  return !!row;
+}
+
+export async function listFavorites(limit = 200, offset = 0): Promise<Asset[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<Asset>(
+    `SELECT a.*
+     FROM favorites f
+     INNER JOIN assets a ON a.id = f.asset_id
+     ORDER BY f.created_at DESC
+     LIMIT ? OFFSET ?`,
+    [limit, offset]
+  );
+  return rows;
 }

@@ -125,7 +125,9 @@ describe('ProgressTrackerCard', () => {
     });
 
     it('handles zero goal minutes', () => {
-      const { getByTestId } = render(<ProgressTrackerCard {...defaultProps} goalMinutesPerDay={0} />);
+      const { getByTestId } = render(
+        <ProgressTrackerCard {...defaultProps} goalMinutesPerDay={0} />
+      );
       expect(getByTestId('home.progress.goal')).toBeTruthy();
     });
 
