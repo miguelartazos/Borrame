@@ -13,6 +13,7 @@ import Animated, {
   cancelAnimation,
   interpolate,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { theme } from '../../ui';
 import { formatBytes } from '../../lib/formatters';
@@ -34,7 +35,7 @@ interface ActionHeroCardProps {
   onPress: () => void;
   onPressChip: (id: ChipData['id']) => void;
   testID?: string;
-  scrollY?: Animated.SharedValue<number>;
+  scrollY?: SharedValue<number>;
 }
 
 // Category Chip Component
@@ -48,7 +49,7 @@ const CategoryChip = memo(
     chip: ChipData;
     onPress: (id: ChipData['id']) => void;
     isSelected: boolean;
-    scaleValue: Animated.SharedValue<number>;
+    scaleValue: SharedValue<number>;
   }) => {
     const reduceMotion = useReducedMotion();
 

@@ -9,7 +9,6 @@ import Animated, {
   withDelay,
 } from 'react-native-reanimated';
 import { Settings, Gift } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { a11yProps, testID } from '../lib/a11y';
 import { useSettings } from '../store/useSettings';
@@ -23,7 +22,6 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   const { t } = useTranslation();
-  const router = useRouter();
   const { inviteTooltipShown, setInviteTooltipShown } = useSettings();
   const settingsScale = useSharedValue(1);
   const inviteScale = useSharedValue(1);

@@ -9,6 +9,7 @@ import Animated, {
   interpolate,
   Extrapolate,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { Sparkles, TrendingUp, Clock } from 'lucide-react-native';
 import type { AlbumWithProgress } from '../../services/albumService';
 import { ProgressRing } from '../../ui/ProgressRing';
@@ -17,7 +18,7 @@ import { ALBUM_SCORING, HERO_CARD } from '../../features/library/constants';
 interface HeroAlbumCardProps {
   album: AlbumWithProgress;
   onPress: () => void;
-  scrollY?: Animated.SharedValue<number>;
+  scrollY?: SharedValue<number>;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

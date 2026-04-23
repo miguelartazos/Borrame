@@ -13,6 +13,7 @@ import Animated, {
   Extrapolate,
   FadeIn,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Sparkles, ArrowRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +23,7 @@ interface ParallaxHeroCardProps {
   progress: number;
   spaceReadyMB: number;
   onPress?: () => void;
-  scrollY?: Animated.SharedValue<number>;
+  scrollY?: SharedValue<number>;
 }
 
 export const ParallaxHeroCard = memo(

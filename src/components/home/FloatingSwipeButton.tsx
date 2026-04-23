@@ -12,6 +12,7 @@ import Animated, {
   Extrapolate,
   Easing,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -36,7 +37,7 @@ const INITIAL_SHOW_DELAY = 3000; // 3 seconds
 const MIN_SPACE_MB = 10; // Only show if > 10MB ready
 
 interface FloatingSwipeButtonProps {
-  scrollY?: Animated.SharedValue<number>;
+  scrollY?: SharedValue<number>;
 }
 
 export const FloatingSwipeButton = memo(({ scrollY }: FloatingSwipeButtonProps) => {
