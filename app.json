@@ -30,6 +30,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-media-library", "expo-localization", "expo-sqlite", "expo-router"]
+    "plugins": ["expo-media-library", "expo-localization", "expo-sqlite", "expo-router"],
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }
