@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react-hooks';
+import { act, renderHook } from '@testing-library/react-native';
 import { useHistory } from './useHistory';
 import { DECK_CONFIG } from '../features/deck/constants';
 

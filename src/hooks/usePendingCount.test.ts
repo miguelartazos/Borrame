@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-hooks';
+import { renderHook, waitFor } from '@testing-library/react-native';
 import { usePendingCount } from './usePendingCount';
 import * as selectors from '../features/pending/selectors';
 import { usePendingStore } from '../store/usePendingStore';
