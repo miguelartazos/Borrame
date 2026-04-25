@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import {
@@ -17,7 +17,7 @@ import {
   Zap,
   Palette,
 } from 'lucide-react-native';
-import Animated, {
+import {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -25,6 +25,7 @@ import Animated, {
   interpolate,
   Extrapolation,
 } from 'react-native-reanimated';
+import { Animated } from '../../tw/animated';
 import type { AlbumWithProgress } from '../../services/albumService';
 
 interface AlbumCardProps {

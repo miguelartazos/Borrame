@@ -1,14 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  Image,
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-} from 'react-native';
+import { FlatList, Image, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, Pressable } from '../../src/tw';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Trash2, RotateCcw, AlertCircle } from 'lucide-react-native';

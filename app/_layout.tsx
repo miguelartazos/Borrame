@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text } from '../src/tw';
 import { migrate, getDatabase } from '../src/db';
 import { recoverStuckCommits } from '../src/db/commitLog';
 import AsyncStorage from '@react-native-async-storage/async-storage';

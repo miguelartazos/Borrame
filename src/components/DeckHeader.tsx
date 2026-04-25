@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable } from '../tw';
 import { useTranslation } from 'react-i18next';
 import { LimitedAccessBanner } from '../features/indexer/LimitedAccessBanner';
 

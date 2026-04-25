@@ -1,3 +1,86 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@theme {
+  /* === Core design system colors (mirrors src/ui/colors.json) === */
+  --color-bg: #0B0B10;
+  --color-card: #11131A;
+  --color-surface: #141724;
+  --color-surface-elevated: #1A1C2A;
+  --color-text-primary: #EDEFF5;
+  --color-text-secondary: #B9C0CF;
+  --color-line: #232534;
+  --color-primary: #FF7A1A;
+  --color-primary-muted: #FFB27A;
+  --color-success: #2ECC71;
+  --color-danger: #FF4D4F;
+
+  /* === Legacy color support === */
+  --color-warning: #FF9500;
+
+  /* Orange palette */
+  --color-orange-50: #FFF7ED;
+  --color-orange-100: #FFEDD5;
+  --color-orange-200: #FED7AA;
+  --color-orange-300: #FDBA74;
+  --color-orange-400: #FB923C;
+  --color-orange-500: #FF7A1A;
+  --color-orange-600: #EA580C;
+  --color-orange-700: #C2410C;
+  --color-orange-800: #9A3412;
+  --color-orange-900: #7C2D12;
+
+  /* Dark palette (50/100/200 alias core surfaces) */
+  --color-dark-50: #0B0B10;
+  --color-dark-100: #11131A;
+  --color-dark-200: #141724;
+  --color-dark-300: #222222;
+  --color-dark-400: #2A2A2A;
+  --color-dark-500: #333333;
+  --color-dark-600: #404040;
+  --color-dark-700: #4D4D4D;
+  --color-dark-800: #5A5A5A;
+  --color-dark-900: #6A6A6A;
+
+  /* Gray palette (400 aliases textSecondary) */
+  --color-gray-50: #F9FAFB;
+  --color-gray-100: #F3F4F6;
+  --color-gray-200: #E5E7EB;
+  --color-gray-300: #D1D5DB;
+  --color-gray-400: #B9C0CF;
+  --color-gray-500: #6B7280;
+  --color-gray-600: #4B5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1F2937;
+  --color-gray-900: #111827;
+
+  /* === Spacing scale (mirrors src/ui/tokens.ts) === */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+
+  /* === Border radius === */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+
+  /* === Typography === */
+  --text-display: 28px;
+  --text-display--line-height: 34px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-body: 16px;
+  --text-body--line-height: 22px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+
+  /* === Font weight aliases === */
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+}

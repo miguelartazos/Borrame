@@ -1,12 +1,13 @@
 import React, { memo, useEffect } from 'react';
-import { View, Text } from 'react-native';
-import Animated, {
+import { View, Text } from '../tw';
+import {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withDelay,
   interpolate,
 } from 'react-native-reanimated';
+import { Animated } from '../tw/animated';
 import { Trash2, FolderOpen } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { formatSpace } from '../lib/formatters';

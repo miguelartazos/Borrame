@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { View, Text, Pressable, Image, FlatList, Dimensions } from 'react-native';
+import { Image, FlatList, Dimensions } from 'react-native';
+import { View, Text, Pressable } from '../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

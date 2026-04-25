@@ -1,5 +1,6 @@
 import React, { memo, useRef } from 'react';
-import { View, Text, ScrollView, Pressable, Image, Dimensions } from 'react-native';
+import { Image, Dimensions, ScrollView as RNScrollView } from 'react-native';
+import { View, Text, ScrollView, Pressable } from '../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -87,7 +88,7 @@ PhotoGroupCard.displayName = 'PhotoGroupCard';
 
 export const PhotoCarousel = memo(({ photoGroups, onGroupPress }: PhotoCarouselProps) => {
   const { t } = useTranslation();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<RNScrollView>(null);
   const scrollX = useSharedValue(0);
 
   if (photoGroups.length === 0) {

@@ -1,5 +1,6 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text, Pressable, Image, Dimensions } from 'react-native';
+import { Image, Dimensions } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import Animated, {

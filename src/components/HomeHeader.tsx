@@ -1,5 +1,5 @@
 import React, { memo, useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable } from '../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

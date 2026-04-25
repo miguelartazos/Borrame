@@ -4,8 +4,8 @@
  */
 
 import React, { memo, useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import Animated, {
+import { View, Text, Pressable } from '../tw';
+import {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -14,6 +14,7 @@ import Animated, {
   FadeIn,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
+import { Animated } from '../tw/animated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Sparkles, ArrowRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';

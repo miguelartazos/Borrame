@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { useJoinedCount, useReferralTiers, useShareInvite } from '../../store/useReferralStore';
 import { InviteCodeCard } from './InviteCodeCard';

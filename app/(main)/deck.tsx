@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  AppState,
-  StatusBar,
-  Pressable,
-  InteractionManager,
-} from 'react-native';
+import { ActivityIndicator, AppState, StatusBar, InteractionManager } from 'react-native';
+import { View, Text, Pressable } from '../../src/tw';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

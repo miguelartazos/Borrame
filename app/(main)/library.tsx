@@ -1,14 +1,6 @@
 import React, { useEffect, useCallback, useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  RefreshControl,
-  StatusBar,
-  Pressable,
-  useWindowDimensions,
-} from 'react-native';
+import { ActivityIndicator, RefreshControl, StatusBar, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, Pressable } from '../../src/tw';
 import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';

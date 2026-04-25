@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { Pressable, Text, View } from '../../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

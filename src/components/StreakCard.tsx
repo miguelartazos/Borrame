@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { View, Text, Pressable } from '../tw';
+import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Animated } from '../tw/animated';
 import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../ui';

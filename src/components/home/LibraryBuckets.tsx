@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import { Image } from 'expo-image';
 import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';

@@ -1,13 +1,6 @@
 import React, { memo, useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { Modal, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView } from '../tw';
 import Slider from '@react-native-community/slider';
 import { X } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';

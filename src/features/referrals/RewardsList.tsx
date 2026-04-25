@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2 } from 'lucide-react-native';
 import { useJoinedCount, useReferralTiers } from '../../store/useReferralStore';

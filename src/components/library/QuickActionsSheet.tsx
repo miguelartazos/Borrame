@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, Modal } from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import { Search, Video, Clock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';

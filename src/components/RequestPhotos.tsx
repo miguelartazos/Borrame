@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Linking, Pressable, Alert } from 'react-native';
+import { TouchableOpacity, Linking, Alert } from 'react-native';
+import { View, Text, Pressable } from '../tw';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Camera } from 'lucide-react-native';

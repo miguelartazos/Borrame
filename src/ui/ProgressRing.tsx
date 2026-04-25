@@ -4,7 +4,7 @@
  */
 
 import React, { memo, useEffect, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text } from '../tw';
 import type { ViewStyle } from 'react-native';
 import Svg, { Circle, G, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Animated, {

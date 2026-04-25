@@ -1,5 +1,6 @@
 import React, { memo, useState } from 'react';
-import { View, Text, Modal, Pressable, TextInput } from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, Pressable, TextInput } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { useRedeemCode } from '../../store/useReferralStore';
 
