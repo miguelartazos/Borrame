@@ -36,7 +36,14 @@ type EventName =
   | 'referrals_share_pressed'
   | 'referrals_code_copied'
   | 'referrals_redeem_failed'
-  | 'referrals_code_redeemed';
+  | 'referrals_code_redeemed'
+  | 'lifetime_milestone_celebrated'
+  | 'lifetime_freed_shared'
+  | 'compare_opened'
+  | 'compare_page_committed'
+  | 'compare_page_skipped'
+  | 'compare_undo'
+  | 'compare_chunk_perf';
 
 interface EventParams {
   deck_opened: { filter: string; source?: string };
@@ -101,22 +108,78 @@ interface EventParams {
   referrals_code_copied: undefined;
   referrals_redeem_failed: { error: string };
   referrals_code_redeemed: { code: string };
+  lifetime_milestone_celebrated: { milestoneBytes: number };
+  lifetime_freed_shared: { lifetimeBytes: number };
+  compare_opened: { bundleKey: string; totalGroups: number };
+  compare_page_committed: {
+    bundleKey: string;
+    pageMemberCount: number;
+    deleteCount: number;
+    usedAutoKeeper: boolean;
+    wallTimeMs: number;
+  };
+  compare_page_skipped: { bundleKey: string; pageMemberCount: number; wallTimeMs: number };
+  compare_undo: { bundleKey: string; restoredCount: number };
+  compare_chunk_perf: { entryCount: number; wallTimeMs: number };
 }
+
+export interface AnalyticsTransport {
+  track(event: string, params?: Record<string, unknown>): void;
+  identify?(userId: string, traits?: Record<string, unknown>): void;
+  reset?(): void;
+  /**
+   * Optional hook so transports that have their own opt-in flag (e.g. PostHog)
+   * can stay in sync with the user's Settings toggle.
+   */
+  setOptIn?(value: boolean): void;
+}
+
+const noopTransport: AnalyticsTransport = {
+  track: () => {},
+};
+
+const consoleTransport: AnalyticsTransport = {
+  track: (event, params) => {
+    // eslint-disable-next-line no-console
+    console.log('[Analytics]', event, params);
+  },
+};
 
 class Analytics {
   private optedIn = false;
+  private transport: AnalyticsTransport = __DEV__ ? consoleTransport : noopTransport;
 
-  setOptIn(value: boolean) {
-    this.optedIn = value;
+  /**
+   * Swap in a real transport (e.g. PostHog) once the SDK is available.
+   * Example: analytics.setTransport(createPostHogTransport(posthogClient))
+   */
+  setTransport(transport: AnalyticsTransport): void {
+    this.transport = transport;
   }
 
-  track<T extends EventName>(event: T, params?: EventParams[T]) {
-    if (!this.optedIn) return;
-    // In production, no-op by default until a backend is integrated
-    if (__DEV__) {
-      // eslint-disable-next-line no-console
-      console.log('[Analytics]', event, params);
+  setOptIn(value: boolean): void {
+    const wasOptedIn = this.optedIn;
+    this.optedIn = value;
+    if (wasOptedIn && !value && this.transport.reset) {
+      this.transport.reset();
     }
+    if (this.transport.setOptIn) {
+      this.transport.setOptIn(value);
+    }
+  }
+
+  isOptedIn(): boolean {
+    return this.optedIn;
+  }
+
+  identify(userId: string, traits?: Record<string, unknown>): void {
+    if (!this.optedIn || !this.transport.identify) return;
+    this.transport.identify(userId, traits);
+  }
+
+  track<T extends EventName>(event: T, params?: EventParams[T]): void {
+    if (!this.optedIn) return;
+    this.transport.track(event, params as Record<string, unknown> | undefined);
   }
 }
 

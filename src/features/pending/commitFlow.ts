@@ -3,9 +3,11 @@ import * as MediaLibrary from 'expo-media-library';
 import { DeletionService } from '../../services/DeletionService';
 import { getPendingAssets, getPendingSpaceEstimate } from './selectors';
 import { useLimitsStore } from '../limits/useLimitsStore';
+import { useGoalStore } from '../../store/useGoalStore';
 import { analytics } from '../../lib/analytics';
 import { formatBytes } from '../../lib/formatters';
 import { logger } from '../../lib/logger';
+import { maybeRequestReviewAfterCommit } from '../../services/reviewPrompt';
 import i18n from '../../i18n';
 
 export interface CommitPreview {
@@ -127,6 +129,17 @@ export async function executeCommit(
     const { recordDeletions } = useLimitsStore.getState();
     await recordDeletions(result.successCount);
 
+    if (result.successCount > 0) {
+      const { crossedMilestoneBytes } = useGoalStore
+        .getState()
+        .recordLifetimeFreed(result.totalBytes, result.successCount);
+      if (crossedMilestoneBytes !== null) {
+        analytics.track('lifetime_milestone_celebrated', {
+          milestoneBytes: crossedMilestoneBytes,
+        });
+      }
+    }
+
     analytics.track('commit_confirmed', {
       successCount: result.successCount,
       failureCount: result.failureCount,
@@ -166,6 +179,12 @@ export async function executeCommit(
         }),
       };
     }
+
+    // Fire-and-forget: never let review prompt failures affect commit result.
+    maybeRequestReviewAfterCommit({
+      successCount: result.successCount,
+      failureCount: result.failureCount,
+    }).catch((error) => logger.warn('reviewPrompt failed', error));
 
     return {
       success: true,

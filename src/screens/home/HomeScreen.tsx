@@ -52,6 +52,27 @@ export const HomeScreen = memo<HomeScreenProps>(
       }
     }, [onNavigateToDeck, router]);
 
+    // Bundle taps: duplicates / similars / bursts route to the dedicated
+    // compare screen (side-by-side decision UX); everything else continues
+    // to the deck.
+    const handleBundlePress = useCallback(
+      (bundleKey?: string) => {
+        if (
+          bundleKey === 'duplicados' ||
+          bundleKey === 'similares' ||
+          bundleKey === 'rafaga'
+        ) {
+          router.push({
+            pathname: '/(main)/compare/[bundleKey]',
+            params: { bundleKey },
+          });
+          return;
+        }
+        handleNavigateToDeck();
+      },
+      [handleNavigateToDeck, router]
+    );
+
     // Handle chip selection and navigation
     const handleChipPress = useCallback(
       (chipId: ChipData['id']) => {
@@ -127,7 +148,7 @@ export const HomeScreen = memo<HomeScreenProps>(
 
           <SmartBundlesGrid
             bundles={bundles}
-            onBundlePress={handleNavigateToDeck}
+            onBundlePress={handleBundlePress}
             testID="homeScreen_smartBundles"
           />
 

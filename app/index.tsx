@@ -1,134 +1,93 @@
-import { useEffect, useState, useRef } from 'react';
-import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Redirect } from 'expo-router';
+import { useOnboardingCompleted } from '../src/store/useOnboardingStore';
 import { usePermissions } from '../src/store/usePermissions';
-import { RequestPhotos } from '../src/components/RequestPhotos';
-import { LandingScreen } from '../src/components/LandingScreen';
-import type { InitializationProgress } from '../src/services/initializationService';
-import { initializeApp, isAppInitialized } from '../src/services/initializationService';
+import { LoadingScreen } from '../src/components/LoadingScreen';
+import {
+  initializeApp,
+  isAppInitialized,
+  type InitializationProgress,
+} from '../src/services/initializationService';
 import { logger } from '../src/lib/logger';
 import '../src/i18n';
 
-export default function Welcome() {
-  const router = useRouter();
-  const status = usePermissions((s) => s.status);
-  const refreshStatus = usePermissions((s) => s.refreshStatus);
-  const [showLanding, setShowLanding] = useState(true);
-  const [isInitializing, setIsInitializing] = useState(false);
-  const [hasInitialized, setHasInitialized] = useState(false);
+/**
+ * Entry route. Decides where to send the user based on onboarding state and
+ * DB readiness:
+ *
+ *   - Not completed onboarding    → /(onboarding)/welcome
+ *   - Completed but no permission → /(onboarding)/permission (rare: revoked)
+ *   - Completed + DB has assets   → /(main)/deck
+ *   - Completed but DB empty      → init in background, show LoadingScreen,
+ *                                   then redirect to deck
+ */
+export default function Index() {
+  const completed = useOnboardingCompleted();
+  const permissionStatus = usePermissions((s) => s.status);
+  const refreshPermissions = usePermissions((s) => s.refreshStatus);
+
+  const [permsRefreshed, setPermsRefreshed] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [initProgress, setInitProgress] = useState<InitializationProgress | undefined>();
   const [initError, setInitError] = useState<string | undefined>();
-  const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const initControlRef = useRef<{ cancel: () => void } | undefined>(undefined);
 
   useEffect(() => {
-    refreshStatus();
-  }, [refreshStatus]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (navigationTimeoutRef.current) {
-        clearTimeout(navigationTimeoutRef.current);
-      }
-      if (initControlRef.current) {
-        initControlRef.current.cancel();
-      }
-    };
-  }, []);
-
-  // Check if app is already initialized (returning user)
-  useEffect(() => {
     let mounted = true;
-
-    async function checkInitialization() {
-      if (status === 'granted' && !hasInitialized && !isInitializing) {
-        const initialized = await isAppInitialized();
-        if (mounted && initialized) {
-          logger.info('App already initialized, navigating to deck');
-          setHasInitialized(true);
-          router.replace('/(main)/deck');
-        }
-      }
-    }
-
-    checkInitialization();
-
+    refreshPermissions().finally(() => {
+      if (mounted) setPermsRefreshed(true);
+    });
     return () => {
       mounted = false;
     };
-  }, [status, router, hasInitialized, isInitializing]);
+  }, [refreshPermissions]);
 
-  const handleContinue = async () => {
-    if (showLanding) {
-      // First tap on Continue - check permissions
-      setShowLanding(false);
-    } else if (status === 'granted' && !isInitializing && !hasInitialized) {
-      // User has permissions, start initialization
-      setIsInitializing(true);
+  const hasPermission = permissionStatus === 'granted' || permissionStatus === 'limited';
+  const needsAsyncInit = permsRefreshed && completed && hasPermission;
 
+  useEffect(() => {
+    if (!needsAsyncInit) return;
+
+    let mounted = true;
+    (async () => {
       try {
-        setInitError(undefined);
+        const initialized = await isAppInitialized();
+        if (!mounted) return;
 
-        // Run all initialization tasks with cancellation support
+        if (initialized) {
+          setIsReady(true);
+          return;
+        }
+
+        // Onboarding flagged complete but DB is empty — re-run initialization.
         const control = await initializeApp((progress) => {
-          logger.debug(
-            `Initialization progress: ${progress.step} (${progress.progress}/${progress.total})`
-          );
-          setInitProgress(progress);
+          if (mounted) setInitProgress(progress);
         });
-
         initControlRef.current = control;
 
-        // Mark as initialized and navigate
-        setHasInitialized(true);
-        setIsInitializing(false);
-
-        // Small delay for smooth transition
-        navigationTimeoutRef.current = setTimeout(() => {
-          router.replace('/(main)/deck');
-        }, 300);
+        if (mounted) setIsReady(true);
       } catch (error) {
-        logger.error('Initialization failed:', error);
-        setIsInitializing(false);
-
-        // Show error to user
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('timeout')) {
-          setInitError('timeout');
-        } else if (errorMessage.includes('cancelled')) {
-          // User cancelled, just continue
-          setHasInitialized(true);
-          router.replace('/(main)/deck');
-        } else if (errorMessage.includes('Permission')) {
-          setInitError('permission');
+        if (!mounted) return;
+        logger.error('Index: initialization failed after onboarding', error);
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes('cancelled')) {
+          // User cancelled; the deck handles an empty DB.
+          setIsReady(true);
         } else {
           setInitError('failed');
         }
       }
-    }
-  };
+    })();
 
-  // Show landing screen first
-  if (showLanding) {
-    return <LandingScreen onContinue={handleContinue} isInitializing={false} />;
-  }
+    return () => {
+      mounted = false;
+      initControlRef.current?.cancel();
+    };
+  }, [needsAsyncInit]);
 
-  // Show permissions request if needed
-  if (status !== 'granted') {
-    return <RequestPhotos />;
-  }
-
-  // Show loading state while initializing
-  if (!hasInitialized) {
-    return (
-      <LandingScreen
-        onContinue={handleContinue}
-        isInitializing={isInitializing}
-        progress={initProgress}
-        error={initError}
-      />
-    );
-  }
-
-  return null;
+  if (!permsRefreshed) return <LoadingScreen />;
+  if (!completed) return <Redirect href="/(onboarding)/welcome" />;
+  if (!hasPermission) return <Redirect href="/(onboarding)/permission" />;
+  if (isReady) return <Redirect href="/(main)/deck" />;
+  return <LoadingScreen progress={initProgress} error={initError} />;
 }

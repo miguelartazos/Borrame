@@ -3,8 +3,117 @@
     "continue": "Continuar",
     "terms": "Al usar SwipeClean, aceptas nuestros Términos y Política de Privacidad."
   },
+  "onboarding": {
+    "welcome": {
+      "title": "Limpia tu carrete deslizando.",
+      "subtitle": "Nada sale de tu teléfono. Nada se borra sin tu permiso.",
+      "cta": "Empezar"
+    },
+    "personalize": {
+      "title": "¿Qué está llenando tu teléfono?",
+      "subtitle": "Elige las que quieras. Empezamos por ahí.",
+      "chips": {
+        "screenshots": "Capturas",
+        "duplicates": "Duplicadas",
+        "selfies": "Selfies antiguos",
+        "memes": "Memes",
+        "unsure": "No estoy seguro"
+      },
+      "cta": "Continuar"
+    },
+    "practice": {
+      "title": "Pruébalo aquí.",
+      "tooltipDelete": "Desliza a la izquierda para eliminar",
+      "tooltipKeep": "Desliza a la derecha para conservar",
+      "ghostHappy": "Genial. Esa ya no está.",
+      "cta": "Lo tengo",
+      "ctaDisabled": "Prueba ambos deslizamientos"
+    },
+    "permission": {
+      "title": "Una cosa más.",
+      "body": "SwipeClean necesita acceso a tus fotos para mostrarlas en el mazo. Nada sale de tu dispositivo, y solo se borra cuando tocas Confirmar.",
+      "cta": "Permitir acceso",
+      "limitedBanner": "Acceso limitado. Toca para conceder acceso completo.",
+      "deniedBanner": "Acceso denegado. Toca para abrir Ajustes.",
+      "openSettings": "Abrir Ajustes"
+    },
+    "reveal": {
+      "found_one": "{{count}} foto encontrada",
+      "found_other": "{{count}} fotos encontradas",
+      "estimated": "~{{size}} para liberar",
+      "startingWith": "Empezamos con {{category}}.",
+      "scanning": "Analizando tu biblioteca…",
+      "cta": "Vamos",
+      "categories": {
+        "screenshots": "capturas",
+        "duplicates": "duplicadas",
+        "selfies": "selfies antiguos",
+        "memes": "memes",
+        "unsure": "capturas"
+      }
+    },
+    "progress": {
+      "step": "Paso {{current}} de {{total}}"
+    }
+  },
+  "lifetime": {
+    "title": "Almacenamiento liberado",
+    "subtitle_one": "en {{count}} foto",
+    "subtitle_other": "en {{count}} fotos",
+    "empty": "Empieza a limpiar para ver cuánto espacio liberas",
+    "share": "Compartir",
+    "shareMessage": "He liberado {{amount}} en mi iPhone con SwipeClean.",
+    "milestone": {
+      "title": "Logro desbloqueado",
+      "body": "Has liberado {{amount}}. ¡Sigue así!"
+    }
+  },
   "settings": {
-    "title": "Configuración"
+    "title": "Configuración",
+    "back": "Atrás",
+    "sections": {
+      "subscription": "Suscripción",
+      "preferences": "Preferencias",
+      "about": "Acerca de",
+      "support": "Soporte"
+    },
+    "subscription": {
+      "proActive": "SwipeClean Pro está activo",
+      "proInactive": "Plan gratuito",
+      "manage": "Gestionar suscripción",
+      "restore": "Restaurar compras",
+      "restoring": "Restaurando…",
+      "upgrade": "Mejorar a Pro",
+      "restoreSuccess": "Pro restaurado",
+      "restoreFailure": "No se encontró ninguna compra previa",
+      "remainingToday_one": "Te queda {{count}} eliminación hoy",
+      "remainingToday_other": "Te quedan {{count}} eliminaciones hoy",
+      "unlimitedToday": "Eliminaciones ilimitadas hoy"
+    },
+    "preferences": {
+      "language": "Idioma",
+      "languageEn": "English",
+      "languageEs": "Español",
+      "haptics": "Vibración háptica",
+      "hapticsDescription": "Vibrar al deslizar y al pulsar botones",
+      "confirmDelete": "Confirmar antes de eliminar",
+      "confirmDeleteDescription": "Mostrar confirmación al vaciar la papelera",
+      "autoplayNext": "Avanzar automáticamente",
+      "autoplayNextDescription": "Pasa a la siguiente foto automáticamente",
+      "telemetry": "Compartir analíticas anónimas",
+      "telemetryDescription": "Ayuda a mejorar SwipeClean. Tus fotos nunca salen del dispositivo."
+    },
+    "about": {
+      "version": "Versión",
+      "privacy": "Política de privacidad",
+      "terms": "Términos del servicio",
+      "acknowledgements": "Agradecimientos"
+    },
+    "support": {
+      "contact": "Contactar soporte",
+      "email": "Escríbenos",
+      "rate": "Valorar SwipeClean"
+    }
   },
   "home": {
     "revisado": "revisado",
@@ -319,11 +428,13 @@
   "bundles": {
     "title": "Smart Bundles",
     "duplicados": "Duplicados",
+    "similares": "Fotos similares",
     "borrosas": "Borrosas",
     "pantallazos": "Pantallazos",
     "rafaga": "En ráfaga",
     "whatsapp": "WhatsApp/Telegram",
     "videos_largos": "Vídeos largos",
+    "videos_antiguos": "Vídeos antiguos",
     "archivos_grandes": "Archivos grandes",
     "recibos": "Recibos/Docs",
     "pro_badge": "Pro",
@@ -398,5 +509,50 @@
     "noResults": "Sin resultados",
     "smartAlbums": "Álbumes inteligentes",
     "myAlbums": "Mis álbumes"
+  },
+  "compare": {
+    "title": {
+      "duplicados": "Duplicados",
+      "similares": "Fotos similares",
+      "rafaga": "Fotos en ráfaga"
+    },
+    "hint": "Toca para borrar · Mantén pulsada para elegir la mejor",
+    "loading": "Buscando {{kind}}…",
+    "tile": {
+      "largest": "más grande",
+      "largestKeepCta": "Conservar la más grande",
+      "expand": "Ver a pantalla completa",
+      "video": "vídeo",
+      "a11y": {
+        "none": "Foto sin marcar",
+        "delete": "Foto marcada para borrar",
+        "keeper": "Foto elegida para conservar"
+      }
+    },
+    "fullscreen": {
+      "close": "Cerrar",
+      "markDelete": "Borrar",
+      "markKeeper": "Conservar"
+    },
+    "settings": {
+      "autoKeeper": "Sugerir automáticamente la foto más grande",
+      "autoKeeperDescription": "Al abrir un grupo de duplicados o similares, marca la foto más grande como la que conservar."
+    },
+    "undo": {
+      "message_one": "{{count}} foto enviada al Buzón",
+      "message_other": "{{count}} fotos enviadas al Buzón",
+      "cta": "Deshacer"
+    },
+    "cta": {
+      "skip": "Saltar",
+      "commit_one": "Enviar {{count}} al Buzón",
+      "commit_other": "Enviar {{count}} al Buzón",
+      "commitZero": "Selecciona fotos para borrar"
+    },
+    "empty": {
+      "title": "¡Todo limpio!",
+      "subtitle": "No hay {{kind}} pendientes",
+      "back": "Volver"
+    }
   }
 }

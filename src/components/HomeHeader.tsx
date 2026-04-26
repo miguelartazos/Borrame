@@ -1,4 +1,5 @@
 import React, { memo, useEffect } from 'react';
+import { useRouter } from 'expo-router';
 import { View, Text, Pressable } from '../tw';
 import Animated, {
   useAnimatedStyle,
@@ -22,6 +23,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   const { t } = useTranslation();
+  const router = useRouter();
   const { inviteTooltipShown, setInviteTooltipShown } = useSettings();
   const settingsScale = useSharedValue(1);
   const inviteScale = useSharedValue(1);
@@ -75,7 +77,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   };
 
   const handleSettingsPress = () => {
-    // TODO: settings route was removed during library/album refactor; re-add or repoint.
+    router.push('/settings');
   };
 
   const handleInvitePress = () => {

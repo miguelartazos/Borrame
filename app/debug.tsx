@@ -10,6 +10,7 @@ import { usePendingStore } from '../src/store/usePendingStore';
 import { useGoalStore } from '../src/store/useGoalStore';
 import { useSettings } from '../src/store/useSettings';
 import { usePermissions } from '../src/store/usePermissions';
+import { useOnboardingStore } from '../src/store/useOnboardingStore';
 
 // Configuration for mock values
 const DEBUG_CONFIG = {
@@ -246,6 +247,16 @@ export default function DebugHome() {
     }
   };
 
+  const resetOnboarding = () => {
+    try {
+      useOnboardingStore.getState().reset();
+      Alert.alert('Success', 'Onboarding reset. Reload the app to see the welcome flow.');
+    } catch (error) {
+      console.error('Error resetting onboarding:', error);
+      Alert.alert('Error', 'Failed to reset onboarding');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
@@ -358,6 +369,14 @@ export default function DebugHome() {
 
           <Pressable onPress={setHighStats} style={styles.actionButton}>
             <Text style={styles.actionButtonText}>Set High Stats</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={resetOnboarding}
+            style={styles.actionButton}
+            testID="debug.resetOnboarding"
+          >
+            <Text style={styles.actionButtonText}>Reset Onboarding</Text>
           </Pressable>
         </DebugSection>
 

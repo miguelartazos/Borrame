@@ -16,7 +16,9 @@ export async function migrate(): Promise<void> {
   const database = await getDatabase();
 
   try {
-    await database.execAsync('PRAGMA foreign_keys = ON');
+    await database.execAsync(
+      'PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY; PRAGMA foreign_keys = ON;'
+    );
 
     // Check if assets table exists
     const tables = await database.getAllAsync(
@@ -38,6 +40,10 @@ export async function migrate(): Promise<void> {
         { name: 'duration_ms', sql: 'ALTER TABLE assets ADD COLUMN duration_ms INTEGER' },
         { name: 'mime_type', sql: 'ALTER TABLE assets ADD COLUMN mime_type TEXT' },
         { name: 'content_hash', sql: 'ALTER TABLE assets ADD COLUMN content_hash TEXT' },
+        { name: 'blur_score', sql: 'ALTER TABLE assets ADD COLUMN blur_score REAL' },
+        { name: 'blur_scanned_at', sql: 'ALTER TABLE assets ADD COLUMN blur_scanned_at INTEGER' },
+        { name: 'phash', sql: 'ALTER TABLE assets ADD COLUMN phash TEXT' },
+        { name: 'phash_scanned_at', sql: 'ALTER TABLE assets ADD COLUMN phash_scanned_at INTEGER' },
       ];
 
       for (const column of newColumns) {
@@ -66,6 +72,7 @@ export async function migrate(): Promise<void> {
     await database.execAsync(SCHEMA.favorites);
     await database.execAsync(SCHEMA.custom_albums);
     await database.execAsync(SCHEMA.custom_album_items);
+    await database.execAsync(SCHEMA.compare_skips);
 
     // Create indexes (now safe since all columns exist)
     for (const indexSql of SCHEMA.indexes) {

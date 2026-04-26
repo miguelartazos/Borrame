@@ -118,10 +118,7 @@ export async function updateAssetSizes(
   await db.runAsync('BEGIN TRANSACTION');
   try {
     for (const { id, size_bytes } of updates) {
-      await db.runAsync('UPDATE assets SET size_bytes = ? WHERE id = ?', [
-        size_bytes,
-        id,
-      ]);
+      await db.runAsync('UPDATE assets SET size_bytes = ? WHERE id = ?', [size_bytes, id]);
     }
     await db.runAsync('COMMIT');
   } catch (error) {
@@ -129,6 +126,107 @@ export async function updateAssetSizes(
     logger.error('Failed to update asset sizes batch', error);
     throw error;
   }
+}
+
+export interface BlurScanUpdate {
+  id: string;
+  blur_score: number;
+  is_blurry: 0 | 1;
+}
+
+export async function updateBlurScores(
+  updates: BlurScanUpdate[],
+  scannedAt: number = Date.now()
+): Promise<void> {
+  if (updates.length === 0) return;
+  const db = await getDatabase();
+  await db.runAsync('BEGIN TRANSACTION');
+  try {
+    for (const { id, blur_score, is_blurry } of updates) {
+      await db.runAsync(
+        'UPDATE assets SET blur_score = ?, blur_scanned_at = ?, is_blurry = ? WHERE id = ?',
+        [blur_score, scannedAt, is_blurry, id]
+      );
+    }
+    await db.runAsync('COMMIT');
+  } catch (error) {
+    await db.runAsync('ROLLBACK');
+    logger.error('Failed to update blur scores batch', error);
+    throw error;
+  }
+}
+
+export async function getAssetsMissingBlurScan(
+  limit: number
+): Promise<Array<{ id: string; ml_id: string | null; uri: string }>> {
+  const db = await getDatabase();
+  return db.getAllAsync<{ id: string; ml_id: string | null; uri: string }>(
+    `SELECT id, ml_id, uri FROM assets
+     WHERE blur_scanned_at IS NULL AND (is_video IS NULL OR is_video = 0)
+     ORDER BY created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
+}
+
+export interface PhashUpdate {
+  id: string;
+  phash: string;
+}
+
+export async function updatePhashes(
+  updates: PhashUpdate[],
+  scannedAt: number = Date.now()
+): Promise<void> {
+  if (updates.length === 0) return;
+  const db = await getDatabase();
+  await db.runAsync('BEGIN TRANSACTION');
+  try {
+    for (const { id, phash } of updates) {
+      await db.runAsync('UPDATE assets SET phash = ?, phash_scanned_at = ? WHERE id = ?', [
+        phash,
+        scannedAt,
+        id,
+      ]);
+    }
+    await db.runAsync('COMMIT');
+  } catch (error) {
+    await db.runAsync('ROLLBACK');
+    logger.error('Failed to update perceptual hashes batch', error);
+    throw error;
+  }
+}
+
+export async function getAssetsMissingPhash(
+  limit: number
+): Promise<Array<{ id: string; ml_id: string | null; uri: string }>> {
+  const db = await getDatabase();
+  return db.getAllAsync<{ id: string; ml_id: string | null; uri: string }>(
+    `SELECT id, ml_id, uri FROM assets
+     WHERE phash_scanned_at IS NULL AND (is_video IS NULL OR is_video = 0)
+     ORDER BY created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
+}
+
+export async function getAllPhashesOrderedByCreated(): Promise<
+  Array<{ id: string; phash: string }>
+> {
+  const db = await getDatabase();
+  return db.getAllAsync<{ id: string; phash: string }>(
+    `SELECT id, phash FROM assets
+     WHERE phash IS NOT NULL
+     ORDER BY created_at ASC`
+  );
+}
+
+export async function countAssetsWithPhash(): Promise<number> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ count: number }>(
+    'SELECT COUNT(*) as count FROM assets WHERE phash IS NOT NULL'
+  );
+  return row?.count ?? 0;
 }
 
 export async function getAssetsMissingSize(
@@ -349,6 +447,50 @@ export async function getProcessedCount(): Promise<{ kept: number; deleted: numb
   }
 
   return counts;
+}
+
+// Compare-screen skip memory. A "group_id" is opaque to the helpers; callers
+// build it as 'sim:<representativeId>' or 'dup:<content_hash>' so the same id
+// space can hold both kinds without colliding.
+export async function markGroupSkipped(groupId: string): Promise<void> {
+  const database = await getDatabase();
+  await database.runAsync(
+    'INSERT OR REPLACE INTO compare_skips (group_id, skipped_at) VALUES (?, ?)',
+    [groupId, Date.now()]
+  );
+}
+
+export async function getSkippedGroupIds(): Promise<Set<string>> {
+  const database = await getDatabase();
+  const rows = await database.getAllAsync<{ group_id: string }>(
+    'SELECT group_id FROM compare_skips'
+  );
+  return new Set(rows.map((r) => r.group_id));
+}
+
+// Drop skips older than ttlMs (default 24h). Called on bundle re-entry so the
+// table never grows unbounded.
+export async function pruneOldSkips(ttlMs: number = 24 * 60 * 60 * 1000): Promise<void> {
+  const database = await getDatabase();
+  await database.runAsync('DELETE FROM compare_skips WHERE skipped_at < ?', [Date.now() - ttlMs]);
+}
+
+// Wipe everything. Kept for the rare global reset (e.g., a "reset compare
+// state" debug action). Day-to-day code should prefer `clearSkipsForBundle`
+// so opening one bundle doesn't wipe another bundle's session memory.
+export async function clearAllSkips(): Promise<void> {
+  const database = await getDatabase();
+  await database.runAsync('DELETE FROM compare_skips');
+}
+
+/**
+ * Clears compare-skip rows whose `group_id` starts with the given prefix.
+ * `prefix` MUST be the bare scheme tag — `'sim'`, `'dup'`, or `'burst'` —
+ * never user input. We append `':%'` and use a parameterised LIKE.
+ */
+export async function clearSkipsForBundle(prefix: 'sim' | 'dup' | 'burst'): Promise<void> {
+  const database = await getDatabase();
+  await database.runAsync('DELETE FROM compare_skips WHERE group_id LIKE ?', [`${prefix}:%`]);
 }
 
 // Local favorites (app-scoped)

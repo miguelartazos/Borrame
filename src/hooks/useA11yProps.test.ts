@@ -220,7 +220,7 @@ describe('useA11yProps edge cases', () => {
 
   it('handles boolean conversion for value', () => {
     // TypeScript would prevent this, but testing runtime behavior
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const { result } = renderHook(() => useA11yProps({ label: 'Toggle', value: true as any }));
 
     expect(result.current.accessibilityValue).toEqual({ text: 'true' });

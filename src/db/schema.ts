@@ -16,6 +16,16 @@ export interface Asset {
   duration_ms?: number;
   mime_type?: string;
   content_hash?: string;
+  // Blur scoring metadata (null until the worker-runtime scanner processes the
+  // asset). is_blurry is kept as a cached derived flag for fast index scans;
+  // blur_score keeps the raw Laplacian variance so the threshold stays tunable
+  // without re-running the scan.
+  blur_score?: number | null;
+  blur_scanned_at?: number | null;
+  // Perceptual hash (dHash) for near-duplicate / similar-photo grouping.
+  // 16 hex chars = 64 bits. NULL until the phashScanner reaches the asset.
+  phash?: string | null;
+  phash_scanned_at?: number | null;
 }
 
 export interface Intent {
@@ -76,7 +86,11 @@ export const SCHEMA = {
       is_video INTEGER DEFAULT 0,
       duration_ms INTEGER,
       mime_type TEXT,
-      content_hash TEXT
+      content_hash TEXT,
+      blur_score REAL,
+      blur_scanned_at INTEGER,
+      phash TEXT,
+      phash_scanned_at INTEGER
     )
   `,
 
@@ -163,6 +177,16 @@ export const SCHEMA = {
     )
   `,
 
+  // Per-session "skip" memory for the compare screen so a skipped duplicate
+  // group doesn't reappear until the user re-enters the bundle. Pruned on
+  // bundle re-entry and after 24h to keep the table tiny.
+  compare_skips: `
+    CREATE TABLE IF NOT EXISTS compare_skips (
+      group_id TEXT PRIMARY KEY,
+      skipped_at INTEGER NOT NULL
+    )
+  `,
+
   indexes: [
     'CREATE INDEX IF NOT EXISTS idx_assets_created ON assets(created_at)',
     'CREATE INDEX IF NOT EXISTS idx_assets_mlid ON assets(ml_id)',
@@ -178,6 +202,11 @@ export const SCHEMA = {
     'CREATE INDEX IF NOT EXISTS idx_assets_large ON assets(size_bytes)',
     'CREATE INDEX IF NOT EXISTS idx_assets_video ON assets(is_video, duration_ms)',
     'CREATE INDEX IF NOT EXISTS idx_assets_hash ON assets(content_hash)',
+    // Composite index: blur scanner paginates over un-scanned rows newest-first.
+    'CREATE INDEX IF NOT EXISTS idx_assets_blur_scan ON assets(blur_scanned_at, created_at)',
+    // Perceptual-hash scan paginates the same way and grouping queries hit the prefix.
+    'CREATE INDEX IF NOT EXISTS idx_assets_phash_scan ON assets(phash_scanned_at, created_at)',
+    'CREATE INDEX IF NOT EXISTS idx_assets_phash ON assets(phash)',
     // Album decision indexes
     'CREATE INDEX IF NOT EXISTS idx_asset_decisions_album ON asset_decisions(album_id)',
     'CREATE INDEX IF NOT EXISTS idx_asset_decisions_asset ON asset_decisions(asset_id)',
@@ -191,5 +220,7 @@ export const SCHEMA = {
     // Album membership indexes for fast lookups
     'CREATE INDEX IF NOT EXISTS idx_album_memberships_asset ON album_memberships(asset_id)',
     'CREATE INDEX IF NOT EXISTS idx_album_memberships_album ON album_memberships(album_id)',
+    // Compare skips: pruning by skipped_at runs every bundle entry.
+    'CREATE INDEX IF NOT EXISTS idx_compare_skips_skipped_at ON compare_skips(skipped_at)',
   ],
 };

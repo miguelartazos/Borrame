@@ -56,6 +56,7 @@ import {
 } from '../../src/store/useDeckStore';
 import { useSettings } from '../../src/store/useSettings';
 import { StorageImpactWidget } from '../../src/components/home/StorageImpactWidget';
+import { LifetimeFreedCard } from '../../src/components/home/LifetimeFreedCard';
 import { QuickActionButtons } from '../../src/components/home/QuickActionButtons';
 
 export default function DeckScreen() {
@@ -659,6 +660,9 @@ export default function DeckScreen() {
 
             {/* Storage Impact Widget - NEW */}
             <StorageImpactWidget />
+
+            {/* Lifetime Storage Freed (cumulative achievement) */}
+            <LifetimeFreedCard />
 
             {/* Streak / Goal Card */}
             <StreakCard

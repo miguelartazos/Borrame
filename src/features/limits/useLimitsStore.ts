@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../../lib/logger';
-import { EntitlementsService } from '../../services/EntitlementsService';
+import { EntitlementsService, type IapPlan } from '../../services/EntitlementsService';
 
 interface LimitsState {
   deletesToday: number;
@@ -13,7 +13,7 @@ interface LimitsState {
   loadLimits: () => Promise<void>;
   recordDeletions: (count: number) => Promise<void>;
   canCommit: (count: number) => boolean;
-  unlockPro: () => Promise<void>;
+  unlockPro: (plan?: IapPlan) => Promise<void>;
   validateProStatus: () => Promise<boolean>;
 }
 
@@ -121,14 +121,10 @@ export const useLimitsStore = create<LimitsState>((set, get) => ({
     return isPro || count <= remainingToday;
   },
 
-  unlockPro: async () => {
-    try {
-      const entitlements = await EntitlementsService.purchasePro();
-      if (entitlements?.isPro) {
-        set({ isPro: true, remainingToday: Infinity });
-      }
-    } catch (error) {
-      throw error;
+  unlockPro: async (plan: IapPlan = 'annual') => {
+    const entitlements = await EntitlementsService.purchasePro(plan);
+    if (entitlements?.isPro) {
+      set({ isPro: true, remainingToday: Infinity });
     }
   },
 

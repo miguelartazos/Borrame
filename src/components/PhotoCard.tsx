@@ -1,17 +1,25 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   interpolate,
   useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
   Extrapolation,
   interpolateColor,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { getLocales } from 'expo-localization';
-import { SWIPE_THRESHOLDS, PHYSICS_CONFIG } from '../features/deck/constants';
-import { formatBytes, formatDate } from '../lib/formatters';
+import * as Haptics from 'expo-haptics';
+import { Play } from 'lucide-react-native';
+import { SWIPE_THRESHOLDS, PHYSICS_CONFIG, POP_SCALE_CONFIG } from '../features/deck/constants';
+import { formatBytes, formatDate, formatDuration } from '../lib/formatters';
+import { useVideoThumbnail } from '../hooks/useVideoThumbnail';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useHaptics } from '../hooks/useHaptics';
 import type { Asset } from '../db/schema';
 
 interface PhotoCardProps {
@@ -24,6 +32,27 @@ interface PhotoCardProps {
 export const PhotoCard = memo(({ asset, translateX, translateY, isTop }: PhotoCardProps) => {
   const { t } = useTranslation();
   const locale = getLocales()[0]?.languageCode;
+  const videoThumb = useVideoThumbnail(asset);
+  const imageSource = videoThumb ?? { uri: asset.uri };
+  const reduceMotion = useReducedMotion();
+  const { impactAsync } = useHaptics();
+
+  const popScale = useSharedValue<number>(POP_SCALE_CONFIG.REST);
+  const skipFirstPop = useRef(true);
+
+  useEffect(() => {
+    if (!isTop) return;
+    if (skipFirstPop.current) {
+      skipFirstPop.current = false;
+      return;
+    }
+    if (reduceMotion) return;
+    popScale.value = withSequence(
+      withSpring(POP_SCALE_CONFIG.PEAK, POP_SCALE_CONFIG.PEAK_SPRING),
+      withSpring(POP_SCALE_CONFIG.REST, POP_SCALE_CONFIG.REST_SPRING),
+    );
+    impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [asset.id, isTop, reduceMotion, impactAsync, popScale]);
 
   const cardAnimatedStyle = useAnimatedStyle(() => {
     if (!isTop) return {};
@@ -61,7 +90,7 @@ export const PhotoCard = memo(({ asset, translateX, translateY, isTop }: PhotoCa
         { translateY: translateY.value },
         { rotateZ: `${rotate}deg` },
         { rotateY: `${rotateY}deg` },
-        { scale },
+        { scale: scale * popScale.value },
       ],
     };
   });
@@ -118,7 +147,7 @@ export const PhotoCard = memo(({ asset, translateX, translateY, isTop }: PhotoCa
 
   return (
     <Animated.View style={[styles.card, cardAnimatedStyle]} testID="PhotoCard">
-      <Image source={{ uri: asset.uri }} style={styles.image} contentFit="cover" />
+      <Image source={imageSource} style={styles.image} contentFit="cover" />
 
       <Animated.View
         style={[styles.overlay, deleteOverlayStyle]}
@@ -143,6 +172,13 @@ export const PhotoCard = memo(({ asset, translateX, translateY, isTop }: PhotoCa
           </View>
         </View>
       </Animated.View>
+
+      {asset.is_video === 1 && (
+        <View style={styles.videoBadge} testID="VideoBadge" pointerEvents="none">
+          <Play size={12} color="#fff" fill="#fff" />
+          <Text style={styles.videoBadgeText}>{formatDuration(asset.duration_ms)}</Text>
+        </View>
+      )}
 
       <View style={styles.metadataChip}>
         <Text style={styles.metadataText}>
@@ -221,6 +257,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  videoBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  videoBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   metadataText: {
     color: '#000',

@@ -66,6 +66,7 @@ export default function MainLayout() {
           tabBarIcon: PendingIcon,
         }}
       />
+      <Tabs.Screen name="compare" options={{ href: null }} />
     </Tabs>
   );
 }

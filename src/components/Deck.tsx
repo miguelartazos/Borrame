@@ -1,19 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, Dimensions, Pressable, Text, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GestureDetector, Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, {
+import {
   useSharedValue,
-  useAnimatedStyle,
   withSpring,
-  runOnJS,
   withTiming,
-  interpolate,
-  Extrapolation,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { PhotoCard } from './PhotoCard';
+import { BackCard } from './BackCard';
 import { ActionRail } from './ActionRail';
 import { SwipeTutorialOverlay } from './SwipeTutorialOverlay';
 import { SwipeParticles } from './SwipeParticles';
@@ -84,7 +82,20 @@ export function Deck({
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const velocityX = useSharedValue(0);
-  const lastHapticZoneRef = useRef(0);
+  const lastHapticZone = useSharedValue(0);
+
+  const triggerZoneHaptic = useCallback(
+    (zone: 1 | 2 | 3) => {
+      const style =
+        zone === 1
+          ? Haptics.ImpactFeedbackStyle.Light
+          : zone === 2
+            ? Haptics.ImpactFeedbackStyle.Medium
+            : Haptics.ImpactFeedbackStyle.Heavy;
+      impactAsync(style);
+    },
+    [impactAsync],
+  );
 
   const swipeLeftAction = useSwipeLeftAction();
   const swipeRightAction = useSwipeRightAction();
@@ -170,7 +181,7 @@ export function Deck({
       if (isReduceMotionEnabled) {
         // Simple fade out for reduce motion
         translateX.value = withTiming(exitX, { duration: 200 }, () => {
-          runOnJS(handleSwipeDecision)(direction);
+          scheduleOnRN(handleSwipeDecision, direction);
           translateX.value = 0;
           translateY.value = 0;
           velocityX.value = 0;
@@ -183,7 +194,7 @@ export function Deck({
             velocity: velocity * PHYSICS_CONFIG.VELOCITY_MULTIPLIER,
           },
           () => {
-            runOnJS(handleSwipeDecision)(direction);
+            scheduleOnRN(handleSwipeDecision, direction);
             translateX.value = 0;
             translateY.value = 0;
             velocityX.value = 0;
@@ -244,6 +255,8 @@ export function Deck({
   }, [swipeRightAction, checkAndShowTutorial]);
 
   const panGesture = Gesture.Pan()
+    .activeOffsetX([-10, 10])
+    .failOffsetY([-25, 25])
     .onUpdate((event) => {
       translateX.value = event.translationX;
       translateY.value = event.translationY * 0.4;
@@ -253,31 +266,23 @@ export function Deck({
       const absX = Math.abs(event.translationX);
 
       // Zone 1: Initial threshold
-      if (absX > SWIPE_THRESHOLDS.HAPTIC_ZONE && lastHapticZoneRef.current < 1) {
-        runOnJS(() => {
-          lastHapticZoneRef.current = 1;
-          impactAsync('Light' as Haptics.ImpactFeedbackStyle);
-        })();
+      if (absX > SWIPE_THRESHOLDS.HAPTIC_ZONE && lastHapticZone.value < 1) {
+        lastHapticZone.value = 1;
+        scheduleOnRN(triggerZoneHaptic, 1);
       }
       // Zone 2: Decision threshold
-      else if (absX > SWIPE_THRESHOLDS.TRANSLATE_X && lastHapticZoneRef.current < 2) {
-        runOnJS(() => {
-          lastHapticZoneRef.current = 2;
-          impactAsync('Medium' as Haptics.ImpactFeedbackStyle);
-        })();
+      else if (absX > SWIPE_THRESHOLDS.TRANSLATE_X && lastHapticZone.value < 2) {
+        lastHapticZone.value = 2;
+        scheduleOnRN(triggerZoneHaptic, 2);
       }
       // Zone 3: Committed threshold
-      else if (absX > SWIPE_THRESHOLDS.DECISION_ZONE && lastHapticZoneRef.current < 3) {
-        runOnJS(() => {
-          lastHapticZoneRef.current = 3;
-          impactAsync('Heavy' as Haptics.ImpactFeedbackStyle);
-        })();
+      else if (absX > SWIPE_THRESHOLDS.DECISION_ZONE && lastHapticZone.value < 3) {
+        lastHapticZone.value = 3;
+        scheduleOnRN(triggerZoneHaptic, 3);
       }
       // Reset haptic zones when coming back
       else if (absX < SWIPE_THRESHOLDS.HAPTIC_ZONE * 0.8) {
-        runOnJS(() => {
-          lastHapticZoneRef.current = 0;
-        })();
+        lastHapticZone.value = 0;
       }
     })
     .onEnd((event) => {
@@ -290,15 +295,13 @@ export function Deck({
         event.velocityX > SWIPE_THRESHOLDS.VELOCITY_X;
 
       velocityX.value = event.velocityX;
-      runOnJS(() => {
-        lastHapticZoneRef.current = 0;
-      })();
+      lastHapticZone.value = 0;
 
       if (shouldSwipeLeft) {
-        runOnJS(checkAndShowTutorial)('left');
+        scheduleOnRN(checkAndShowTutorial, 'left');
         resetPosition();
       } else if (shouldSwipeRight) {
-        runOnJS(checkAndShowTutorial)('right');
+        scheduleOnRN(checkAndShowTutorial, 'right');
         resetPosition();
       } else {
         resetPosition();
@@ -327,35 +330,13 @@ export function Deck({
     }
   };
 
-  const stackAnimatedStyle = useAnimatedStyle(() => {
-    const absX = Math.abs(translateX.value);
-    const scale = interpolate(
-      absX,
-      [0, SWIPE_THRESHOLDS.TRANSLATE_X, SWIPE_THRESHOLDS.DECISION_ZONE * 1.5],
-      [1, 0.97, 0.94],
-      Extrapolation.CLAMP
-    );
-
-    // Subtle rotation of stack
-    const rotate = interpolate(
-      translateX.value,
-      [-SWIPE_THRESHOLDS.DECISION_ZONE, 0, SWIPE_THRESHOLDS.DECISION_ZONE],
-      [-2, 0, 2],
-      Extrapolation.CLAMP
-    );
-
-    return {
-      transform: [{ scale }, { rotate: `${rotate}deg` }],
-    };
-  });
-
   if (visibleCards.length === 0) {
     return null;
   }
 
   return (
     <GestureHandlerRootView style={styles.container} testID="deckContainer">
-      <Animated.View style={[styles.cardStack, stackAnimatedStyle]}>
+      <View style={styles.cardStack}>
         {visibleCards
           .slice(0)
           .reverse()
@@ -377,29 +358,16 @@ export function Deck({
             }
 
             return (
-              <Animated.View
+              <BackCard
                 key={asset.id}
-                style={[
-                  styles.card,
-                  {
-                    zIndex: -reversedIndex,
-                    transform: [
-                      { scale: 1 - reversedIndex * 0.03 },
-                      { translateY: reversedIndex * -10 },
-                    ],
-                  },
-                ]}
-              >
-                <PhotoCard
-                  asset={asset}
-                  translateX={translateX}
-                  translateY={translateY}
-                  isTop={false}
-                />
-              </Animated.View>
+                asset={asset}
+                depthIndex={reversedIndex}
+                translateX={translateX}
+                translateY={translateY}
+              />
             );
           })}
-      </Animated.View>
+      </View>
 
       {/* Right-side action rail (Favorite / Share / Add to Album) for the top card */}
       <ActionRail asset={visibleCards[0]} onSwipeKeep={triggerProgrammaticKeep} />
@@ -492,11 +460,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
-  },
-  card: {
-    position: 'absolute',
-    width: '90%',
-    aspectRatio: 1,
   },
   buttonContainer: {
     flexDirection: 'row',

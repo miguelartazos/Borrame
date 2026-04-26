@@ -24,7 +24,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('react-native-reanimated', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const Reanimated = require('react-native-reanimated/mock');
   return {
     ...Reanimated,
@@ -43,7 +43,7 @@ jest.mock('expo-linear-gradient', () => ({
 
 jest.mock('expo-image', () => ({
   Image: ({ testID, ...props }: { testID?: string; [key: string]: unknown }) => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const { Image: RNImage } = require('react-native');
     return <RNImage {...props} testID={testID} />;
   },

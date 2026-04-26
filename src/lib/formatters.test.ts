@@ -1,4 +1,10 @@
-import { formatBytes, formatDate, formatSpace, formatCount } from './formatters';
+import {
+  formatBytes,
+  formatDate,
+  formatSpace,
+  formatCount,
+  formatDuration,
+} from './formatters';
 
 describe('Formatters', () => {
   describe('formatBytes', () => {
@@ -127,6 +133,25 @@ describe('Formatters', () => {
     it('should handle negative numbers', () => {
       expect(formatCount(-1)).toBe('0');
       expect(formatCount(-100)).toBe('0');
+    });
+  });
+
+  describe('formatDuration', () => {
+    it.each([
+      [null, '0:00'],
+      [undefined, '0:00'],
+      [0, '0:00'],
+      [-500, '0:00'],
+      [1_000, '0:01'],
+      [9_000, '0:09'],
+      [60_000, '1:00'],
+      [90_000, '1:30'],
+      [3_600_000, '1:00:00'],
+      [3_661_000, '1:01:01'],
+      [3_600_000 + 59_000, '1:00:59'],
+      [90_061_000, '25:01:01'],
+    ])('formats %p as %p', (input, expected) => {
+      expect(formatDuration(input as number | null | undefined)).toBe(expected);
     });
   });
 });

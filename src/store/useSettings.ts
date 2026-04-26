@@ -8,6 +8,8 @@ export interface SettingsState {
   hapticFeedback: boolean;
   autoPlayNext: boolean;
   confirmBeforeDelete: boolean;
+  /** Pre-select the largest member as keeper when a compare page opens. */
+  autoSuggestKeeper: boolean;
   language: string;
   inviteTooltipShown: boolean;
   analyticsOptIn: boolean;
@@ -25,6 +27,7 @@ export interface SettingsState {
   setHapticFeedback: (enabled: boolean) => void;
   setAutoPlayNext: (enabled: boolean) => void;
   setConfirmBeforeDelete: (enabled: boolean) => void;
+  setAutoSuggestKeeper: (enabled: boolean) => void;
   setLanguage: (lang: string) => void;
   setInviteTooltipShown: (shown: boolean) => void;
   setAnalyticsOptIn: (optIn: boolean) => void;
@@ -45,6 +48,7 @@ export const useSettings = create<SettingsState>()(
       hapticFeedback: true,
       autoPlayNext: true,
       confirmBeforeDelete: true,
+      autoSuggestKeeper: true,
       language: 'en',
       inviteTooltipShown: false,
       analyticsOptIn: false,
@@ -58,6 +62,7 @@ export const useSettings = create<SettingsState>()(
       setHapticFeedback: (enabled) => set({ hapticFeedback: enabled }),
       setAutoPlayNext: (enabled) => set({ autoPlayNext: enabled }),
       setConfirmBeforeDelete: (enabled) => set({ confirmBeforeDelete: enabled }),
+      setAutoSuggestKeeper: (enabled) => set({ autoSuggestKeeper: enabled }),
       setLanguage: (lang) => set({ language: lang }),
       setInviteTooltipShown: (shown) => set({ inviteTooltipShown: shown }),
       setAnalyticsOptIn: (optIn) => set({ analyticsOptIn: optIn }),

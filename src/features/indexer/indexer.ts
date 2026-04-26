@@ -136,18 +136,11 @@ function estimateFileSize(asset: MediaLibrary.Asset): number {
   return Math.round(pixels * 0.3);
 }
 
-// Helper to detect blur using available metadata
-function detectBlur(asset: MediaLibrary.Asset): number {
-  // TODO: Implement real blur detection when we have:
-  // 1. Access to EXIF data (ISO, ShutterSpeed) via expo-media-library v2
-  // 2. Image processing capability (Laplacian variance) via expo-image-manipulator
-  // 3. Or ML model integration via TensorFlow.js
-  // Currently returns 0 as safe default - no false positives
-
-  // Simple heuristics since we don't have EXIF in MediaLibrary
-  // Mark screenshots as not blurry
-  if (detectScreenshot(asset)) return 0;
-
+// Insert-time blur flag is a safe default. Real Laplacian-variance scoring
+// runs in `blurScanner.ts` after the initial index, populating blur_score and
+// flipping is_blurry asynchronously. Keep this returning 0 to avoid false
+// positives in the window before the scanner reaches each asset.
+function detectBlur(_asset: MediaLibrary.Asset): number {
   return 0;
 }
 
@@ -405,6 +398,43 @@ export async function runInitialIndex(options: IndexOptions = {}): Promise<Index
         }, 200);
       } catch {
         // ignore background size backfill init failures
+      }
+
+      // Blur scan: downsample each photo to 128px, compute the Laplacian
+      // variance, store the raw score, and flip is_blurry when below the
+      // threshold. Runs last (after size backfill) so the expensive Skia
+      // decode doesn't compete for bandwidth with MediaLibrary calls.
+      try {
+        const { startBlurScan } = await import('./blurScanner');
+        setTimeout(() => {
+          startBlurScan().done.catch(() => {});
+        }, 500);
+      } catch {
+        // ignore background blur scan init failures
+      }
+
+      // Burst detection: single SQL pass clusters same-dimension photos taken
+      // within a 2 s window and flips is_burst. Cheap enough to run inline.
+      try {
+        const { detectBursts } = await import('./burstDetector');
+        setTimeout(() => {
+          detectBursts().catch(() => {});
+        }, 300);
+      } catch {
+        // ignore burst detection init failures
+      }
+
+      // Perceptual hash scan: downsample each photo to 9x8 grayscale, compute
+      // dHash, persist to assets.phash. Powers the "similar photos" bundle.
+      // Runs after blur so the heavy Skia decode pipeline only fights for
+      // bandwidth once both passes are queued.
+      try {
+        const { startPhashScan } = await import('./phashScanner');
+        setTimeout(() => {
+          startPhashScan().done.catch(() => {});
+        }, 700);
+      } catch {
+        // ignore phash scan init failures
       }
 
       // Success haptic feedback when bundle scanning completes

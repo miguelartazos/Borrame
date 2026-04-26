@@ -57,3 +57,15 @@ export const HAPTIC_PATTERNS = {
   UNDO: 'impactMedium',
   ERROR: 'notificationError',
 } as const;
+
+export const BACK_CARD_CONFIG = {
+  SCALE_STEP: 0.03,
+  TY_STEP: -10,
+} as const;
+
+export const POP_SCALE_CONFIG = {
+  PEAK: 1.02,
+  REST: 1.0,
+  PEAK_SPRING: { damping: 14, stiffness: 320, mass: 0.5 },
+  REST_SPRING: { damping: 18, stiffness: 260, mass: 0.6 },
+} as const;
