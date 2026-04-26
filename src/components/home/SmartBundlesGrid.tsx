@@ -11,6 +11,8 @@ import {
   Video,
   HardDrive,
   FileText,
+  Clock,
+  Layers,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettings } from '../../store/useSettings';
@@ -33,22 +35,26 @@ const ICON_COLOR = '#FF7A1A';
 // Bundle configuration keys
 type BundleKey =
   | 'duplicados'
+  | 'similares'
   | 'borrosas'
   | 'pantallazos'
   | 'rafaga'
   | 'whatsapp'
   | 'videos_largos'
+  | 'videos_antiguos'
   | 'archivos_grandes'
   | 'recibos';
 
 // Bundle configuration
 const BUNDLE_CONFIGS: Array<{ key: BundleKey; locked: boolean }> = [
   { key: 'duplicados', locked: true },
+  { key: 'similares', locked: false },
   { key: 'borrosas', locked: false },
   { key: 'pantallazos', locked: false },
   { key: 'rafaga', locked: false },
   { key: 'whatsapp', locked: false },
   { key: 'videos_largos', locked: false },
+  { key: 'videos_antiguos', locked: false },
   { key: 'archivos_grandes', locked: false },
   { key: 'recibos', locked: false },
 ];
@@ -58,6 +64,8 @@ const getBundleIcon = (key: BundleKey): React.ReactNode => {
   switch (key) {
     case 'duplicados':
       return <Copy size={ICON_SIZE} color={ICON_COLOR} />;
+    case 'similares':
+      return <Layers size={ICON_SIZE} color={ICON_COLOR} />;
     case 'borrosas':
       return <ImageOff size={ICON_SIZE} color={ICON_COLOR} />;
     case 'pantallazos':
@@ -68,6 +76,8 @@ const getBundleIcon = (key: BundleKey): React.ReactNode => {
       return <MessageCircle size={ICON_SIZE} color={ICON_COLOR} />;
     case 'videos_largos':
       return <Video size={ICON_SIZE} color={ICON_COLOR} />;
+    case 'videos_antiguos':
+      return <Clock size={ICON_SIZE} color={ICON_COLOR} />;
     case 'archivos_grandes':
       return <HardDrive size={ICON_SIZE} color={ICON_COLOR} />;
     case 'recibos':

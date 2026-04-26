@@ -4,7 +4,8 @@
  */
 
 import React, { memo, useEffect, useMemo } from 'react';
-import { View, Text, Pressable, StyleSheet, TextStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import type { TextStyle } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInUp,

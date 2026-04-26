@@ -20,6 +20,11 @@ interface GoalState {
   todayFreedMB: number;
   sessionStartTime: number | null;
 
+  // Lifetime totals (cumulative since first install)
+  lifetimeFreedBytes: number;
+  lifetimeDeletedCount: number;
+  lastMilestoneCelebratedBytes: number;
+
   // Confetti tracking
   lastConfettiDate: string | null;
 
@@ -31,6 +36,7 @@ interface GoalState {
   setTargetMB: (mb: number) => void;
   updateStreak: () => void;
   recordActivity: (minutes: number, freedMB: number) => void;
+  recordLifetimeFreed: (bytes: number, count: number) => { crossedMilestoneBytes: number | null };
   resetDailyProgress: () => void;
   getWeeklyActivity: () => boolean[];
   startSession: () => void;
@@ -39,6 +45,19 @@ interface GoalState {
   hasShownConfettiToday: () => boolean;
   markConfettiShown: () => void;
 }
+
+// Lifetime celebration milestones in bytes — sorted ascending.
+// Crossing a higher milestone supersedes any unreached lower ones, so each
+// user celebrates each tier at most once.
+const ONE_GB = 1024 * 1024 * 1024;
+export const LIFETIME_MILESTONES_BYTES: readonly number[] = [
+  1 * ONE_GB,
+  5 * ONE_GB,
+  10 * ONE_GB,
+  25 * ONE_GB,
+  50 * ONE_GB,
+  100 * ONE_GB,
+];
 
 export const useGoalStore = create<GoalState>()(
   persist(
@@ -53,6 +72,9 @@ export const useGoalStore = create<GoalState>()(
       todayMinutes: 0,
       todayFreedMB: 0,
       sessionStartTime: null,
+      lifetimeFreedBytes: 0,
+      lifetimeDeletedCount: 0,
+      lastMilestoneCelebratedBytes: 0,
       lastConfettiDate: null,
       lastError: undefined,
 
@@ -136,6 +158,43 @@ export const useGoalStore = create<GoalState>()(
         }
       },
 
+      recordLifetimeFreed: (bytes, count) => {
+        try {
+          get().setLastError(undefined);
+
+          const safeBytes = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+          const safeCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+
+          if (safeBytes === 0 && safeCount === 0) {
+            return { crossedMilestoneBytes: null };
+          }
+
+          const prevBytes = get().lifetimeFreedBytes;
+          const newBytes = prevBytes + safeBytes;
+          const newCount = get().lifetimeDeletedCount + safeCount;
+
+          const lastCelebrated = get().lastMilestoneCelebratedBytes;
+          const crossed = LIFETIME_MILESTONES_BYTES.filter(
+            (m) => prevBytes < m && newBytes >= m && m > lastCelebrated
+          );
+          const crossedMilestoneBytes = crossed.length > 0 ? crossed[crossed.length - 1] : null;
+
+          set({
+            lifetimeFreedBytes: newBytes,
+            lifetimeDeletedCount: newCount,
+            lastMilestoneCelebratedBytes: crossedMilestoneBytes ?? lastCelebrated,
+          });
+
+          return { crossedMilestoneBytes };
+        } catch (error) {
+          const errorMsg =
+            error instanceof Error ? error.message : 'Failed to record lifetime freed';
+          logger.error('Failed to record lifetime freed', error);
+          get().setLastError(errorMsg);
+          return { crossedMilestoneBytes: null };
+        }
+      },
+
       resetDailyProgress: () => {
         const today = getTodayUTC();
         const { lastActiveDate } = get();
@@ -200,6 +259,9 @@ export const useGoalStore = create<GoalState>()(
         lastWeekNumber: state.lastWeekNumber,
         weeklyActivity: state.weeklyActivity,
         lastConfettiDate: state.lastConfettiDate,
+        lifetimeFreedBytes: state.lifetimeFreedBytes,
+        lifetimeDeletedCount: state.lifetimeDeletedCount,
+        lastMilestoneCelebratedBytes: state.lastMilestoneCelebratedBytes,
       }),
     }
   )
@@ -218,3 +280,5 @@ export const useTodayProgress = () => {
 };
 export const useWeeklyActivity = () => useGoalStore((state) => state.weeklyActivity);
 export const useGoalError = () => useGoalStore((state) => state.lastError);
+export const useLifetimeFreedBytes = () => useGoalStore((state) => state.lifetimeFreedBytes);
+export const useLifetimeDeletedCount = () => useGoalStore((state) => state.lifetimeDeletedCount);

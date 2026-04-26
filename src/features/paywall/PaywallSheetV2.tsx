@@ -180,24 +180,13 @@ export const PaywallSheet: React.FC<PaywallSheetProps> = ({
       setIsUnlocking(true);
 
       try {
-        if (__DEV__) {
-          // Development mode only - for testing
-          logger.warn('[DEV] Simulating purchase flow - Pro unlock without validation');
-          await unlockPro();
-          if (isMountedRef.current) {
-            analytics.track('paywall_viewed', { trigger: 'dev_unlock' });
-          }
-        } else {
-          // Production - block until proper validation is implemented
-          const error = new Error('Purchase validation not implemented');
-          logger.error('SECURITY: Attempted Pro unlock without validation', {
-            plan,
-            trigger: triggerPoint,
-            timestamp: new Date().toISOString(),
-          });
-          throw error;
-        }
+        // Routes through EntitlementsService → active IapTransport.
+        // In dev or with the local transport, this flips the Pro flag in
+        // AsyncStorage. With a RevenueCat transport configured, this opens
+        // the StoreKit purchase sheet and validates the receipt.
+        await unlockPro(plan === 'monthly' ? 'monthly' : 'annual');
         if (isMountedRef.current) {
+          analytics.track('paywall_unlocked');
           onClose();
         }
       } catch (error) {

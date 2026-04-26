@@ -4,17 +4,18 @@
  */
 
 import React, { memo, useEffect, useMemo } from 'react';
-import { View, Text, ViewStyle } from 'react-native';
-import Svg, { Circle, G } from 'react-native-svg';
+import { View, Text } from '../tw';
+import type { ViewStyle } from 'react-native';
+import Svg, { Circle, G, Defs, LinearGradient, Stop } from 'react-native-svg';
 import Animated, {
   useAnimatedProps,
   useSharedValue,
   withTiming,
   interpolate,
   Easing,
-  SharedValue,
   cancelAnimation,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { colors } from './tokens';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -51,6 +52,7 @@ interface ProgressRingProps {
   label?: string;
   centerLabel?: string;
   subLabel?: string;
+  gradient?: boolean;
   testID?: string;
 }
 
@@ -64,6 +66,7 @@ export const ProgressRing = memo(
     label,
     centerLabel,
     subLabel,
+    gradient = false,
     testID = 'progressRing',
   }: ProgressRingProps) => {
     const radius = (size - strokeWidth) / 2;
@@ -114,6 +117,14 @@ export const ProgressRing = memo(
         }}
       >
         <Svg width={size} height={size} style={PROGRESS_RING_STYLES.svgTransform}>
+          {gradient && (
+            <Defs>
+              <LinearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor="#FF7A1A" />
+                <Stop offset="100%" stopColor="#FB923C" />
+              </LinearGradient>
+            </Defs>
+          )}
           <G>
             {/* Background circle */}
             <Circle
@@ -129,7 +140,7 @@ export const ProgressRing = memo(
               cx={size / 2}
               cy={size / 2}
               r={radius}
-              stroke={color}
+              stroke={gradient ? 'url(#progressGradient)' : color}
               strokeWidth={strokeWidth}
               fill="none"
               strokeDasharray={`${circumference} ${circumference}`}

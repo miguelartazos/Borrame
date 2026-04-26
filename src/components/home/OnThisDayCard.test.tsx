@@ -24,7 +24,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock Reanimated
 jest.mock('react-native-reanimated', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const Reanimated = require('react-native-reanimated/mock');
   Reanimated.default.call = () => {};
   return {
@@ -57,10 +57,10 @@ jest.mock('expo-image', () => ({
     onError?: () => void;
     testID?: string;
     source?: { uri?: string };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     [key: string]: any;
   }) => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const ReactModule = require('react');
     ReactModule.useEffect(() => {
       // Simulate image loading based on URI
@@ -77,7 +77,7 @@ jest.mock('expo-image', () => ({
       }
     }, [props.source?.uri, onError, onLoad, onLoadStart]);
 
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const { Image: RNImage } = require('react-native');
     return <RNImage {...props} testID={testID} />;
   },

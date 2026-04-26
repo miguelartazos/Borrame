@@ -1,5 +1,6 @@
 import React, { memo, useState } from 'react';
-import { View, Text, Modal, Pressable, TextInput } from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, Pressable, TextInput } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { useRedeemCode } from '../../store/useReferralStore';
 
@@ -28,10 +29,17 @@ export const RedeemCodeSheet = memo(({ visible, onClose }: RedeemCodeSheetProps)
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
       <View className="flex-1 bg-dark-100">
         <View className="px-4 pt-16">
-          <Text className="text-white text-xl font-semibold mb-2">{t('referrals.redeemTitle')}</Text>
+          <Text className="text-white text-xl font-semibold mb-2">
+            {t('referrals.redeemTitle')}
+          </Text>
           <Text className="text-gray-500 mb-6">{t('referrals.redeemSubtitle')}</Text>
           <View className="bg-dark-400 rounded-xl p-4">
             <TextInput
@@ -45,7 +53,11 @@ export const RedeemCodeSheet = memo(({ visible, onClose }: RedeemCodeSheetProps)
             />
             {error && <Text className="text-danger mt-2">{error}</Text>}
           </View>
-          <Pressable onPress={handleRedeem} disabled={submitting} className="bg-white rounded-xl py-4 items-center mt-6">
+          <Pressable
+            onPress={handleRedeem}
+            disabled={submitting}
+            className="bg-white rounded-xl py-4 items-center mt-6"
+          >
             <Text className="text-black text-base font-semibold">{t('referrals.redeem')}</Text>
           </Pressable>
           <Pressable onPress={onClose} className="rounded-xl py-4 items-center mt-2">
@@ -58,5 +70,3 @@ export const RedeemCodeSheet = memo(({ visible, onClose }: RedeemCodeSheetProps)
 });
 
 RedeemCodeSheet.displayName = 'RedeemCodeSheet';
-
-

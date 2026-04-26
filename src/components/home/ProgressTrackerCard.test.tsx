@@ -18,7 +18,7 @@ jest.mock('react-i18next', () => ({
 
 // Mock Reanimated
 jest.mock('react-native-reanimated', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const Reanimated = require('react-native-reanimated/mock');
   Reanimated.default.call = () => {};
   return Reanimated;
@@ -125,7 +125,9 @@ describe('ProgressTrackerCard', () => {
     });
 
     it('handles zero goal minutes', () => {
-      const { getByTestId } = render(<ProgressTrackerCard {...defaultProps} goalMinutesPerDay={0} />);
+      const { getByTestId } = render(
+        <ProgressTrackerCard {...defaultProps} goalMinutesPerDay={0} />
+      );
       expect(getByTestId('home.progress.goal')).toBeTruthy();
     });
 

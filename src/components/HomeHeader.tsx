@@ -1,5 +1,6 @@
 import React, { memo, useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { useRouter } from 'expo-router';
+import { View, Text, Pressable } from '../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,7 +10,6 @@ import Animated, {
   withDelay,
 } from 'react-native-reanimated';
 import { Settings, Gift } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { a11yProps, testID } from '../lib/a11y';
 import { useSettings } from '../store/useSettings';
@@ -42,7 +42,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   }));
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: ReturnType<typeof setTimeout>;
     if (!inviteTooltipShown) {
       tooltipOpacity.value = withDelay(
         500,
@@ -77,7 +77,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
   };
 
   const handleSettingsPress = () => {
-    router.push('/(main)/settings');
+    router.push('/settings');
   };
 
   const handleInvitePress = () => {
@@ -86,7 +86,7 @@ export const HomeHeader = memo(({ onInvitePress }: HomeHeaderProps) => {
       setInviteTooltipShown(true);
     }
     onInvitePress?.();
-    router.push('/(main)/invite');
+    // TODO: invite route was removed during library/album refactor; re-add or repoint.
   };
 
   return (

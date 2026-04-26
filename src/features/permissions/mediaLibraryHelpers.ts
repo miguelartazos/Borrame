@@ -14,25 +14,25 @@ export async function checkDeletionPermissions(): Promise<PermissionCheckResult>
   try {
     // Request permissions with writeOnly = false to get full read/write access
     const permissionResult = await MediaLibrary.getPermissionsAsync(false);
-    
+
     logger.info('Permission check result:', {
       status: permissionResult.status,
       accessPrivileges: permissionResult.accessPrivileges,
       canAskAgain: permissionResult.canAskAgain,
     });
-    
+
     if (permissionResult.status !== 'granted') {
       logger.warn('Media library permission not granted');
-      
+
       if (permissionResult.canAskAgain) {
         // Try to request permissions
         const requestResult = await MediaLibrary.requestPermissionsAsync(false);
-        
+
         if (requestResult.status === 'granted') {
           return checkGrantedPermissions(requestResult);
         }
       }
-      
+
       return {
         hasPermission: false,
         isLimited: false,
@@ -40,7 +40,7 @@ export async function checkDeletionPermissions(): Promise<PermissionCheckResult>
         message: 'Photo library access denied',
       };
     }
-    
+
     return checkGrantedPermissions(permissionResult);
   } catch (error) {
     logger.error('Error checking permissions:', error);
@@ -53,9 +53,11 @@ export async function checkDeletionPermissions(): Promise<PermissionCheckResult>
   }
 }
 
-function checkGrantedPermissions(permissionResult: MediaLibrary.PermissionResponse): PermissionCheckResult {
+function checkGrantedPermissions(
+  permissionResult: MediaLibrary.PermissionResponse
+): PermissionCheckResult {
   const { accessPrivileges } = permissionResult;
-  
+
   // On iOS, we need to check if we have full access
   if (Platform.OS === 'ios') {
     if (accessPrivileges === 'limited') {
@@ -67,7 +69,7 @@ function checkGrantedPermissions(permissionResult: MediaLibrary.PermissionRespon
         message: 'Limited photo access. Full access required to delete photos.',
       };
     }
-    
+
     if (accessPrivileges === 'none') {
       logger.warn('No photo access on iOS');
       return {
@@ -78,7 +80,7 @@ function checkGrantedPermissions(permissionResult: MediaLibrary.PermissionRespon
       };
     }
   }
-  
+
   // Android or iOS with full access
   return {
     hasPermission: true,
@@ -90,11 +92,11 @@ function checkGrantedPermissions(permissionResult: MediaLibrary.PermissionRespon
 export async function requestFullPhotoAccess(): Promise<boolean> {
   try {
     logger.info('Requesting full photo access');
-    
+
     // On iOS 14+, we can prompt the user to upgrade from limited to full access
     if (Platform.OS === 'ios') {
       const currentPermission = await MediaLibrary.getPermissionsAsync(false);
-      
+
       if (currentPermission.accessPrivileges === 'limited') {
         // Show alert explaining why we need full access
         return new Promise((resolve) => {
@@ -119,7 +121,7 @@ export async function requestFullPhotoAccess(): Promise<boolean> {
         });
       }
     }
-    
+
     // For Android or first-time iOS requests
     const result = await MediaLibrary.requestPermissionsAsync(false);
     return result.status === 'granted' && result.accessPrivileges !== 'limited';
@@ -132,12 +134,13 @@ export async function requestFullPhotoAccess(): Promise<boolean> {
 export function showPermissionErrorAlert(permissionResult: PermissionCheckResult): void {
   let title = i18n.t('common.error');
   let message = permissionResult.message || i18n.t('pending.commit.permissionError');
-  
+
   if (permissionResult.isLimited && Platform.OS === 'ios') {
     title = 'Limited Photo Access';
-    message = 'You have granted limited photo access. To delete photos, please grant full access to your photo library in Settings.';
+    message =
+      'You have granted limited photo access. To delete photos, please grant full access to your photo library in Settings.';
   }
-  
+
   Alert.alert(title, message, [
     {
       text: i18n.t('common.cancel'),

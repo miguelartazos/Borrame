@@ -6,6 +6,7 @@
 import React, { memo, useCallback } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { Star } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -23,7 +24,7 @@ export interface CategoryTileProps {
   locked?: boolean;
   onPress: (id: string) => void;
   testID?: string;
-  pressedTileId?: Animated.SharedValue<string | null>;
+  pressedTileId?: SharedValue<string | null>;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

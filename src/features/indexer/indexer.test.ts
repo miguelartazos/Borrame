@@ -28,18 +28,19 @@ jest.mock('../../lib/logger', () => ({
   },
 }));
 
-// Mock React Native modules
-const mockRunAfterInteractions = jest.fn();
-const mockAddEventListener = jest.fn();
-
+// Mock React Native modules.
+// NOTE: factory must define the jest.fn()s inline — babel-plugin-jest-hoist in
+// jest-expo 55 no longer hoists `mock`-prefixed variables to work inside the
+// factory closure. Referencing mocks via jest.requireMock keeps them available
+// for per-test assertions.
 jest.mock('react-native', () => ({
-  InteractionManager: {
-    runAfterInteractions: mockRunAfterInteractions,
-  },
-  AppState: {
-    addEventListener: mockAddEventListener,
-  },
+  InteractionManager: { runAfterInteractions: jest.fn() },
+  AppState: { addEventListener: jest.fn(() => ({ remove: jest.fn() })) },
 }));
+const mockRunAfterInteractions = jest.requireMock('react-native').InteractionManager
+  .runAfterInteractions as jest.Mock;
+const mockAddEventListener = jest.requireMock('react-native').AppState
+  .addEventListener as jest.Mock;
 
 // Test constants
 const TEST_SCREENSHOT_FILENAME = 'Screenshot_2024-01-15.png';

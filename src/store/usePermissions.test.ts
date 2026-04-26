@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react-hooks';
+import { renderHook, act } from '@testing-library/react-native';
 import * as MediaLibrary from 'expo-media-library';
 import { usePermissions } from './usePermissions';
 

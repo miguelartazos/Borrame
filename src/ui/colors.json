@@ -2,6 +2,7 @@
   "bg": "#0B0B10",
   "card": "#11131A",
   "surface": "#141724",
+  "surfaceElevated": "#1A1C2A",
   "textPrimary": "#EDEFF5",
   "textSecondary": "#B9C0CF",
   "line": "#232534",

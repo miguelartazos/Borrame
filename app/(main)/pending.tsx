@@ -1,14 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  Image,
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-} from 'react-native';
+import { FlatList, Image, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { View, Text, Pressable } from '../../src/tw';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Trash2, RotateCcw, AlertCircle } from 'lucide-react-native';
@@ -31,9 +23,9 @@ import {
 import { PaywallModal } from '../../src/features/paywall/PaywallModal';
 import { formatBytes, formatDate } from '../../src/lib/formatters';
 import { analytics } from '../../src/lib/analytics';
-import { 
-  checkDeletionPermissions, 
-  showPermissionErrorAlert 
+import {
+  checkDeletionPermissions,
+  showPermissionErrorAlert,
 } from '../../src/features/permissions/mediaLibraryHelpers';
 import { logger } from '../../src/lib/logger';
 
@@ -157,7 +149,7 @@ export default function PendingScreen() {
   const handleCommit = useCallback(async () => {
     try {
       logger.info('User initiated commit');
-      
+
       // Check permissions first
       const permissionCheck = await checkDeletionPermissions();
       if (!permissionCheck.hasPermission) {
@@ -169,7 +161,7 @@ export default function PendingScreen() {
         });
         return;
       }
-      
+
       const preview = await buildCommitPreview();
 
       if (!isPro && preview.eligibleToCommit === 0 && preview.pendingCount > 0) {

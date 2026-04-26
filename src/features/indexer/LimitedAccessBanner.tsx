@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Linking } from 'react-native';
+import { TouchableOpacity, Linking } from 'react-native';
+import { View, Text } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react-native';
 import { useIndexLimitedScope, useIndexLimitedCount } from '../../store/useIndexStore';

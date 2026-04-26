@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, Modal } from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, Pressable } from '../tw';
 import { AlertTriangle } from 'lucide-react-native';
 
 interface ConfirmSheetProps {

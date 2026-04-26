@@ -48,4 +48,12 @@ export const db = {
     }
     return dbInstance.execAsync(sql);
   },
+
+  async withTransactionAsync(callback: () => Promise<void>): Promise<void> {
+    if (!dbInstance) {
+      const { getDatabase } = await import('./migrate');
+      dbInstance = await getDatabase();
+    }
+    return dbInstance.withTransactionAsync(callback);
+  },
 };

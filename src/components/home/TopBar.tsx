@@ -1,5 +1,5 @@
 import React, { memo, useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -29,7 +29,7 @@ export const TopBar = memo<TopBarProps>(({ onSettingsPress, onInvitePress, testI
   }));
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: ReturnType<typeof setTimeout>;
     if (!inviteTooltipShown) {
       tooltipOpacity.value = withDelay(
         500,

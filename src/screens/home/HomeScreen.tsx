@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useState, useEffect } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View } from '../../tw';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -10,7 +10,7 @@ import {
   OnThisDayCard,
   SmartBundlesGrid,
   LibraryBuckets,
-  FloatingSwipeButton,
+  // FloatingSwipeButton,
 } from '../../components/home';
 import ProgressTrackerSkeleton from '../../components/home/ProgressTrackerSkeleton';
 import ActionHeroSkeleton from '../../components/home/ActionHeroSkeleton';
@@ -42,7 +42,7 @@ export const HomeScreen = memo<HomeScreenProps>(
     }, []);
 
     const progressTrackerData = useProgressTracker(handleAdjustGoal);
-    
+
     // Handle navigation to deck with chip filter
     const handleNavigateToDeck = useCallback(() => {
       if (onNavigateToDeck) {
@@ -51,16 +51,40 @@ export const HomeScreen = memo<HomeScreenProps>(
         router.push('/(main)/deck');
       }
     }, [onNavigateToDeck, router]);
-    
+
+    // Bundle taps: duplicates / similars / bursts route to the dedicated
+    // compare screen (side-by-side decision UX); everything else continues
+    // to the deck.
+    const handleBundlePress = useCallback(
+      (bundleKey?: string) => {
+        if (
+          bundleKey === 'duplicados' ||
+          bundleKey === 'similares' ||
+          bundleKey === 'rafaga'
+        ) {
+          router.push({
+            pathname: '/(main)/compare/[bundleKey]',
+            params: { bundleKey },
+          });
+          return;
+        }
+        handleNavigateToDeck();
+      },
+      [handleNavigateToDeck, router]
+    );
+
     // Handle chip selection and navigation
-    const handleChipPress = useCallback((chipId: ChipData['id']) => {
-      selectChip(chipId);
-      // Navigate to deck with filter parameter
-      router.push({
-        pathname: '/(main)/deck',
-        params: { filter: chipId }
-      });
-    }, [selectChip, router]);
+    const handleChipPress = useCallback(
+      (chipId: ChipData['id']) => {
+        selectChip(chipId);
+        // Navigate to deck with filter parameter
+        router.push({
+          pathname: '/(main)/deck',
+          params: { filter: chipId },
+        });
+      },
+      [selectChip, router]
+    );
 
     const scrollHandler = useAnimatedScrollHandler({
       onScroll: (event) => {
@@ -124,15 +148,15 @@ export const HomeScreen = memo<HomeScreenProps>(
 
           <SmartBundlesGrid
             bundles={bundles}
-            onBundlePress={handleNavigateToDeck}
+            onBundlePress={handleBundlePress}
             testID="homeScreen_smartBundles"
           />
 
           <LibraryBuckets onBucketPress={onNavigateToLibrary} testID="homeScreen_libraryBuckets" />
         </AnimatedScrollView>
 
-        <FloatingSwipeButton />
-        
+        {/* <FloatingSwipeButton /> */}
+
         <StreakModal visible={showGoalModal} onClose={() => setShowGoalModal(false)} />
       </View>
     );

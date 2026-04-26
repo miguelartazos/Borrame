@@ -1,10 +1,133 @@
 {
   "landing": {
     "continue": "Continue",
-    "terms": "By using SwipeClean, you agree to our Terms and Privacy Policy."
+    "terms": "By using SwipeClean, you agree to our Terms and Privacy Policy.",
+    "loading": {
+      "preparing": "Getting your photos ready...",
+      "organizing": "Organizing your library...",
+      "indexing": "Indexing your photos...",
+      "albums": "Processing albums...",
+      "finalizing": "Almost there...",
+      "complete": "Ready!",
+      "buttonText": "Loading..."
+    },
+    "error": {
+      "initialization": "Setup failed. Tap to continue anyway.",
+      "timeout": "Taking too long. Tap to skip.",
+      "permission": "Photo access required."
+    }
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Clean your camera roll by swiping.",
+      "subtitle": "Nothing leaves your phone. Nothing deletes without your say-so.",
+      "cta": "Get started"
+    },
+    "personalize": {
+      "title": "What's filling up your phone?",
+      "subtitle": "Pick any. We'll start there.",
+      "chips": {
+        "screenshots": "Screenshots",
+        "duplicates": "Duplicates",
+        "selfies": "Old selfies",
+        "memes": "Memes",
+        "unsure": "Not sure"
+      },
+      "cta": "Continue"
+    },
+    "practice": {
+      "title": "Try it on these.",
+      "tooltipDelete": "Swipe left to delete",
+      "tooltipKeep": "Swipe right to keep",
+      "ghostHappy": "Nice. That one's gone.",
+      "cta": "I got it",
+      "ctaDisabled": "Try both swipes"
+    },
+    "permission": {
+      "title": "One last thing.",
+      "body": "SwipeClean needs access to your photos to show them in the deck. Nothing leaves your device, and deletes only happen when you tap Commit.",
+      "cta": "Allow access",
+      "limitedBanner": "Limited access. Tap to grant full access.",
+      "deniedBanner": "Access denied. Tap to open Settings.",
+      "openSettings": "Open Settings"
+    },
+    "reveal": {
+      "found_one": "{{count}} photo found",
+      "found_other": "{{count}} photos found",
+      "estimated": "~{{size}} ready to clean",
+      "startingWith": "Starting with {{category}}.",
+      "scanning": "Scanning your library…",
+      "cta": "Let's go",
+      "categories": {
+        "screenshots": "screenshots",
+        "duplicates": "duplicates",
+        "selfies": "old selfies",
+        "memes": "memes",
+        "unsure": "screenshots"
+      }
+    },
+    "progress": {
+      "step": "Step {{current}} of {{total}}"
+    }
+  },
+  "lifetime": {
+    "title": "Storage freed",
+    "subtitle_one": "across {{count}} photo",
+    "subtitle_other": "across {{count}} photos",
+    "empty": "Start cleaning to track how much you've freed",
+    "share": "Share",
+    "shareMessage": "I freed {{amount}} on my iPhone with SwipeClean.",
+    "milestone": {
+      "title": "Milestone unlocked",
+      "body": "You've freed {{amount}}. Keep going!"
+    }
   },
   "settings": {
-    "title": "Settings"
+    "title": "Settings",
+    "back": "Back",
+    "sections": {
+      "subscription": "Subscription",
+      "preferences": "Preferences",
+      "about": "About",
+      "support": "Support"
+    },
+    "subscription": {
+      "proActive": "SwipeClean Pro is active",
+      "proInactive": "Free plan",
+      "manage": "Manage subscription",
+      "restore": "Restore purchases",
+      "restoring": "Restoring…",
+      "upgrade": "Upgrade to Pro",
+      "restoreSuccess": "Pro restored",
+      "restoreFailure": "No previous purchase found",
+      "remainingToday_one": "{{count}} delete left today",
+      "remainingToday_other": "{{count}} deletes left today",
+      "unlimitedToday": "Unlimited deletes today"
+    },
+    "preferences": {
+      "language": "Language",
+      "languageEn": "English",
+      "languageEs": "Español",
+      "haptics": "Haptic feedback",
+      "hapticsDescription": "Vibrate on swipe and button taps",
+      "confirmDelete": "Confirm before delete",
+      "confirmDeleteDescription": "Show a confirmation when committing the bin",
+      "autoplayNext": "Auto-play next",
+      "autoplayNextDescription": "Advance to the next photo automatically",
+      "telemetry": "Share anonymous analytics",
+      "telemetryDescription": "Help improve SwipeClean. No photos ever leave your device."
+    },
+    "about": {
+      "version": "Version",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "acknowledgements": "Acknowledgements"
+    },
+    "support": {
+      "contact": "Contact support",
+      "email": "Email us",
+      "rate": "Rate SwipeClean"
+    }
   },
   "home": {
     "revisado": "reviewed",
@@ -98,11 +221,19 @@
       "archive": "Archive",
       "save": "Save",
       "swipeLeft": "Swipe left to archive",
-      "swipeRight": "Swipe right to save"
+      "swipeRight": "Swipe right to save",
+      "tapToContinue": "Tap anywhere to continue"
     },
     "albumChip": {
       "selected": "Album: {{title}}"
-    }
+    },
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "share": "Share",
+    "addToAlbum": "Add to album",
+    "favoriteError": "Could not update favorites",
+    "shareError": "Could not share this item",
+    "addToAlbumError": "Could not add to album"
   },
   "paywall": {
     "unlock_bundle_title": "Unlock Smart Detection",
@@ -141,7 +272,28 @@
     "error": "Error",
     "success": "Success",
     "partial": "Partial Success",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "photos": "photos",
+    "soon": "Soon",
+    "loading": "Loading..."
+  },
+  "quickActions": {
+    "title": "Quick Clean",
+    "screenshots": "Screenshots",
+    "largeVideos": "Large Videos",
+    "duplicates": "Duplicates",
+    "oldPhotos": "Old Photos",
+    "blurry": "Blurry"
+  },
+  "storage": {
+    "deviceStorage": "Device Storage",
+    "free": "free",
+    "used": "used",
+    "canFreeUp": "You can free up {{amount}}",
+    "lowSpace": "Storage is running low",
+    "loading": "Loading...",
+    "unavailable": "Storage info unavailable",
+    "unknown": "Unknown"
   },
   "pending": {
     "title": "Pending Bin",
@@ -289,11 +441,13 @@
   "bundles": {
     "title": "Smart Bundles",
     "duplicados": "Duplicates",
+    "similares": "Similar Photos",
     "borrosas": "Blurry",
     "pantallazos": "Screenshots",
     "rafaga": "Burst Photos",
     "whatsapp": "WhatsApp/Telegram",
     "videos_largos": "Long Videos",
+    "videos_antiguos": "Old Videos",
     "archivos_grandes": "Large Files",
     "recibos": "Receipts/Docs",
     "pro_badge": "Pro",
@@ -323,6 +477,9 @@
     "filterTitle": "Filter and sort",
     "sortBy": "Sort by",
     "filterBy": "Type",
+    "smartAlbums": "Smart Albums",
+    "myAlbums": "My Albums",
+    "continueReviewing": "Continue Reviewing",
     "sort": {
       "newest": "Newest first",
       "oldest": "Oldest first"
@@ -360,6 +517,55 @@
   "albumPicker": {
     "title": "Choose album",
     "searchPlaceholder": "Search albums",
-    "allPhotos": "All photos"
+    "allPhotos": "All photos",
+    "create": "Create album",
+    "noResults": "No results",
+    "smartAlbums": "Smart Albums",
+    "myAlbums": "My Albums"
+  },
+  "compare": {
+    "title": {
+      "duplicados": "Duplicates",
+      "similares": "Similar photos",
+      "rafaga": "Burst photos"
+    },
+    "hint": "Tap to delete · Long-press to pick the best",
+    "loading": "Finding {{kind}}…",
+    "tile": {
+      "largest": "largest",
+      "largestKeepCta": "Keep the largest",
+      "expand": "View fullscreen",
+      "video": "video",
+      "a11y": {
+        "none": "Unmarked photo",
+        "delete": "Photo marked to delete",
+        "keeper": "Photo chosen to keep"
+      }
+    },
+    "fullscreen": {
+      "close": "Close",
+      "markDelete": "Delete",
+      "markKeeper": "Keep"
+    },
+    "settings": {
+      "autoKeeper": "Auto-suggest the largest photo",
+      "autoKeeperDescription": "When you open a duplicate or similar group, pre-select the largest version to keep."
+    },
+    "undo": {
+      "message_one": "{{count}} photo sent to Bin",
+      "message_other": "{{count}} photos sent to Bin",
+      "cta": "Undo"
+    },
+    "cta": {
+      "skip": "Skip",
+      "commit_one": "Send {{count}} to Bin",
+      "commit_other": "Send {{count}} to Bin",
+      "commitZero": "Select photos to delete"
+    },
+    "empty": {
+      "title": "All clean!",
+      "subtitle": "No {{kind}} to review",
+      "back": "Back"
+    }
   }
 }

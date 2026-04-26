@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text } from '../../tw';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2 } from 'lucide-react-native';
 import { useJoinedCount, useReferralTiers } from '../../store/useReferralStore';
@@ -9,19 +9,21 @@ export const RewardsList = memo(() => {
   const joined = useJoinedCount();
   const tiers = useReferralTiers();
 
-  const rows = useMemo(() => tiers.map((tier) => ({
-    reached: joined >= tier.threshold,
-    threshold: tier.threshold,
-    titleKey: tier.titleKey,
-    subtitleKey: tier.subtitleKey,
-  })), [tiers, joined]);
+  const rows = useMemo(
+    () =>
+      tiers.map((tier) => ({
+        reached: joined >= tier.threshold,
+        threshold: tier.threshold,
+        titleKey: tier.titleKey,
+        subtitleKey: tier.subtitleKey,
+      })),
+    [tiers, joined]
+  );
 
   return (
     <View className="px-4 mt-6">
       <Text className="text-white text-2xl font-semibold mb-1">{t('referrals.earnRewards')}</Text>
-      <Text className="text-gray-500 mb-4">
-        {t('referrals.friendsJoined', { count: joined })}
-      </Text>
+      <Text className="text-gray-500 mb-4">{t('referrals.friendsJoined', { count: joined })}</Text>
 
       {rows.map((row, idx) => (
         <View key={idx} className="bg-dark-400 rounded-2xl p-4 mb-3 flex-row items-center">
@@ -43,5 +45,3 @@ export const RewardsList = memo(() => {
 });
 
 RewardsList.displayName = 'RewardsList';
-
-

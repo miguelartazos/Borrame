@@ -7,7 +7,6 @@
     "scheme": "swipeclean",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -26,12 +25,21 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-media-library", "expo-localization", "expo-sqlite", "expo-router"]
+    "plugins": [
+      "expo-media-library",
+      "expo-localization",
+      "expo-sqlite",
+      "expo-router",
+      "expo-video",
+      "@sentry/react-native"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }

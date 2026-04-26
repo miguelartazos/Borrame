@@ -4,6 +4,8 @@ import { useSettings } from '../store/useSettings';
 import { useHistory } from '../store/useHistory';
 import { useIncrementPending, useDecrementPending } from '../store/usePendingStore';
 import { addIntent, removeIntent } from '../db/helpers';
+import { AlbumService } from '../services/albumService';
+import { useAlbumProgressStore } from '../store/useAlbumProgressStore';
 import { logger } from '../lib/logger';
 import { analytics } from '../lib/analytics';
 
@@ -74,6 +76,7 @@ export function useUndoLastDecision({
   const hapticFeedback = useSettings((s) => s.hapticFeedback);
   const popAction = useHistory((s) => s.popAction);
   const decrementPending = useDecrementPending();
+  const triggerProgressRefresh = useAlbumProgressStore((s) => s.triggerProgressRefresh);
 
   const undoLastDecision = useCallback(async () => {
     const lastAction = popAction();
@@ -87,6 +90,12 @@ export function useUndoLastDecision({
       // Remove from database first, then update count if successful
       await removeIntent(lastAction.assetId);
 
+      // Also remove album decisions for this asset
+      await AlbumService.removeAssetDecision(lastAction.assetId);
+
+      // Trigger UI refresh for album progress
+      triggerProgressRefresh();
+
       // Update pending count only after successful DB operation
       if (lastAction.action === 'delete') {
         decrementPending();
@@ -99,7 +108,7 @@ export function useUndoLastDecision({
       logger.error('Failed to undo decision', error);
       throw error;
     }
-  }, [popAction, hapticFeedback, decrementPending, onUndoComplete]);
+  }, [popAction, hapticFeedback, decrementPending, onUndoComplete, triggerProgressRefresh]);
 
   return undoLastDecision;
 }

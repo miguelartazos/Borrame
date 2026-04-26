@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { View, Text, Pressable, Dimensions } from 'react-native';
+import { Dimensions } from 'react-native';
+import { View, Text, Pressable } from '../../tw';
 import { Image } from 'expo-image';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

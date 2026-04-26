@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
-import { Image, Trash2, Settings, Library } from 'lucide-react-native';
+import { Image, Trash2, Library } from 'lucide-react-native';
 import { usePendingCount } from '../../src/hooks/usePendingCount';
 import { colors } from '../../src/ui/tokens';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 // Extract tab icon components to avoid re-renders
 const DeckIcon = ({ color }: { color: string }) => <Image size={24} color={color} />;
 const LibraryIcon = ({ color }: { color: string }) => <Library size={24} color={color} />;
-const SettingsIcon = ({ color }: { color: string }) => <Settings size={24} color={color} />;
 
 const PendingIcon = ({ color }: { color: string }) => {
   const pendingCount = usePendingCount();
@@ -67,14 +66,7 @@ export default function MainLayout() {
           tabBarIcon: PendingIcon,
         }}
       />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: t('settings.title'),
-          headerTitle: t('settings.title'),
-          tabBarIcon: SettingsIcon,
-        }}
-      />
+      <Tabs.Screen name="compare" options={{ href: null }} />
     </Tabs>
   );
 }

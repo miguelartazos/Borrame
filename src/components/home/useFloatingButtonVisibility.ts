@@ -28,7 +28,7 @@ export function useFloatingButtonVisibility({
   onVisibilityChange,
 }: UseFloatingButtonVisibilityProps) {
   const dismissedUntil = useRef<number>(0);
-  const idleTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasInitiallyShown = useRef(false);
   const isVisible = useRef(false);
 

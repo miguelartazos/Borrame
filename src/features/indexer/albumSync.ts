@@ -48,5 +48,3 @@ export async function ensureAssetsExist(mediaAssets: MediaLibrary.Asset[]): Prom
     throw error;
   }
 }
-
-

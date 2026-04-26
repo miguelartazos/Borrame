@@ -71,9 +71,9 @@ const getLuminance = (hex: string): number => {
   }
 
   const rgb = parseInt(hex.slice(1), 16);
-  const r = (rgb >> 16) & 0xff; // eslint-disable-line no-bitwise
-  const g = (rgb >> 8) & 0xff; // eslint-disable-line no-bitwise
-  const b = (rgb >> 0) & 0xff; // eslint-disable-line no-bitwise
+  const r = (rgb >> 16) & 0xff;  
+  const g = (rgb >> 8) & 0xff;  
+  const b = (rgb >> 0) & 0xff;  
 
   const sRGB = [r, g, b].map((val) => {
     val = val / 255;
@@ -190,7 +190,7 @@ export const a11yHidden = () => ({
 });
 
 // Focus management helper with cleanup
-let focusTimeoutId: NodeJS.Timeout | null = null;
+let focusTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Sets accessibility focus to a component

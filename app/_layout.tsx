@@ -3,19 +3,27 @@ import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text } from '../src/tw';
 import { migrate, getDatabase } from '../src/db';
 import { recoverStuckCommits } from '../src/db/commitLog';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logger } from '../src/lib/logger';
 import { analytics } from '../src/lib/analytics';
+import { crashReporter } from '../src/lib/crashReporter';
+import { bootstrapIntegrations } from '../src/lib/bootstrap';
 import { useSettings } from '../src/store/useSettings';
+import i18n from '../src/i18n';
 import '../global.css';
+
+// Initialize crash reporting, analytics, and IAP transports as early as
+// possible so DB-init failures and module-load errors are captured.
+bootstrapIntegrations();
 
 export default function RootLayout() {
   const [isDbReady, setIsDbReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
   const analyticsOptIn = useSettings((s) => s.analyticsOptIn);
+  const language = useSettings((s) => s.language);
 
   useEffect(() => {
     const initDatabase = async () => {
@@ -43,6 +51,7 @@ export default function RootLayout() {
         setIsDbReady(true);
       } catch (error) {
         logger.error('Failed to initialize database:', error as Error);
+        crashReporter.captureException(error, { stage: 'database-init' });
         setDbError(error instanceof Error ? error.message : 'Database initialization failed');
       }
     };
@@ -54,6 +63,15 @@ export default function RootLayout() {
   useEffect(() => {
     analytics.setOptIn(analyticsOptIn);
   }, [analyticsOptIn]);
+
+  // Apply persisted language to i18n
+  useEffect(() => {
+    if (language && i18n.language !== language) {
+      i18n.changeLanguage(language).catch((error) => {
+        logger.error('Failed to apply persisted language', error);
+      });
+    }
+  }, [language]);
 
   if (dbError) {
     return (
@@ -81,7 +99,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(onboarding)" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="(main)" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ headerShown: true, presentation: 'card' }} />
       </Stack>
     </GestureHandlerRootView>
   );

@@ -1,12 +1,13 @@
 import React, { memo, useEffect, useState, useMemo } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import Animated, {
+import { View, Text, Pressable } from '../../tw';
+import {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withDelay,
   interpolate,
 } from 'react-native-reanimated';
+import { Animated } from '../../tw/animated';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { useGoalStore, useCurrentStreak, useTodayProgress } from '../../store/useGoalStore';

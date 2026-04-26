@@ -1,10 +1,20 @@
 import React, { memo, useEffect } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing } from 'react-native-reanimated';
+import { View, Text, Pressable } from '../../tw';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { Copy, Share2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { colors } from '../../ui';
-import { useFetchOrCreateCode, useCopyInviteCode, useShareInvite } from '../../store/useReferralStore';
+import {
+  useFetchOrCreateCode,
+  useCopyInviteCode,
+  useShareInvite,
+} from '../../store/useReferralStore';
 
 interface InviteCodeCardProps {
   testID?: string;
@@ -22,7 +32,9 @@ export const InviteCodeCard = memo(({ testID }: InviteCodeCardProps) => {
   const [code, setCode] = React.useState<string>('-----');
 
   useEffect(() => {
-    fetchOrCreate().then(setCode).catch(() => setCode('-----'));
+    fetchOrCreate()
+      .then(setCode)
+      .catch(() => setCode('-----'));
   }, [fetchOrCreate]);
 
   useEffect(() => {
@@ -42,8 +54,13 @@ export const InviteCodeCard = memo(({ testID }: InviteCodeCardProps) => {
 
   return (
     <View className="px-4 mt-2" testID={testID}>
-      <AnimatedView style={[glowStyle]} className="bg-card rounded-2xl p-5 items-center justify-center">
-        <Text className="text-xs mb-2" style={{ color: colors.success }}>{t('referrals.shareCode')}</Text>
+      <AnimatedView
+        style={[glowStyle]}
+        className="bg-card rounded-2xl p-5 items-center justify-center"
+      >
+        <Text className="text-xs mb-2" style={{ color: colors.success }}>
+          {t('referrals.shareCode')}
+        </Text>
         <Text className="text-4xl font-bold tracking-widest text-white" accessibilityRole="text">
           {code}
         </Text>
@@ -74,5 +91,3 @@ export const InviteCodeCard = memo(({ testID }: InviteCodeCardProps) => {
 });
 
 InviteCodeCard.displayName = 'InviteCodeCard';
-
-

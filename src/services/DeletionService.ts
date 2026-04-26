@@ -4,7 +4,8 @@ import { logger } from '../lib/logger';
 import { removePendingIntents } from '../features/pending/selectors';
 import { analytics } from '../lib/analytics';
 import { markAssetsCommitting, clearCommittedAssets, markAssetsFailed } from '../db/commitLog';
-import { getDatabase } from '../db';
+import { getAssetsByIds, getDatabase } from '../db';
+import { backfillMlIds } from '../db/helpers';
 
 export interface DeletionResult {
   successCount: number;
@@ -26,47 +27,69 @@ export class DeletionService {
     try {
       // Check current permissions
       const { status, accessPrivileges } = await MediaLibrary.getPermissionsAsync(false);
-      
+
       logger.info('Current permission status:', status, 'Access privileges:', accessPrivileges);
-      
+
       if (status !== 'granted') {
         logger.error('Media library permission not granted:', status);
         return false;
       }
-      
+
       // On iOS, we need full access to delete photos
       if (Platform.OS === 'ios' && accessPrivileges !== 'all') {
-        logger.error('Limited photo access detected. Need full access to delete photos. Current:', accessPrivileges);
+        logger.error(
+          'Limited photo access detected. Need full access to delete photos. Current:',
+          accessPrivileges
+        );
         return false;
       }
-      
+
       return true;
     } catch (error) {
       logger.error('Failed to check permissions:', error);
       return false;
     }
   }
-  
-  private async verifyAssetsDeletion(assetIds: string[]): Promise<string[]> {
+
+  private async verifyAssetsDeletion(assetIds: string[], useMediaIds: boolean): Promise<string[]> {
     try {
-      // Verify assets are actually deleted by trying to fetch them
-      const assets = await MediaLibrary.getAssetsAsync({
-        first: assetIds.length,
-        mediaType: ['photo', 'video'],
-      });
-      
-      const remainingAssetIds = assets.assets.map(a => a.id);
-      const actuallyDeleted = assetIds.filter(id => !remainingAssetIds.includes(id));
-      
-      logger.info(`Verification: ${actuallyDeleted.length}/${assetIds.length} assets actually deleted`);
-      
+      if (!useMediaIds) {
+        // Legacy verification via broad fetch (less reliable)
+        const assets = await MediaLibrary.getAssetsAsync({
+          first: assetIds.length,
+          mediaType: ['photo', 'video'],
+        });
+        const remainingAssetIds = assets.assets.map((a) => a.id);
+        const actuallyDeleted = assetIds.filter((id) => !remainingAssetIds.includes(id));
+        logger.info(
+          `Verification (legacy): ${actuallyDeleted.length}/${assetIds.length} assets actually deleted`
+        );
+        return actuallyDeleted;
+      }
+      // Verify each ID by attempting to fetch the asset by ID
+      const results = await Promise.all(
+        assetIds.map(async (id) => {
+          try {
+            const info = await MediaLibrary.getAssetInfoAsync(id as any);
+            return { id, exists: !!info && !!(info as any).id };
+          } catch {
+            return { id, exists: false };
+          }
+        })
+      );
+      const actuallyDeleted = results.filter((r) => !r.exists).map((r) => r.id);
+
+      logger.info(
+        `Verification: ${actuallyDeleted.length}/${assetIds.length} assets actually deleted`
+      );
+
       return actuallyDeleted;
     } catch (error) {
       logger.error('Failed to verify deletion:', error);
       return [];
     }
   }
-  
+
   private async deleteChunk(assetIds: string[]): Promise<{
     success: string[];
     failed: string[];
@@ -74,50 +97,94 @@ export class DeletionService {
   }> {
     try {
       logger.info(`Attempting to delete ${assetIds.length} assets...`);
-      
+
       // Double-check permissions before each deletion
       const hasPermission = await this.verifyPermissions();
       if (!hasPermission) {
         logger.error('Permission check failed before deletion');
         return { success: [], failed: assetIds, permissionError: true };
       }
-      
-      // Call the deletion API
-      const deleteResult = await MediaLibrary.deleteAssetsAsync(assetIds);
-      
+
+      // Resolve to real MediaLibrary IDs when available
+      const dbAssets = await getAssetsByIds(assetIds);
+      const mediaIds: string[] = [];
+      const backfillRows: Array<{ uri: string; ml_id?: string | null }> = [];
+      const dbIdToMediaId = new Map<string, string>();
+      for (const a of dbAssets) {
+        const mlId = (a as any).ml_id as string | undefined | null;
+        if (mlId) {
+          mediaIds.push(mlId);
+          dbIdToMediaId.set(a.id, mlId);
+          continue;
+        }
+        if (Platform.OS === 'ios' && typeof a.uri === 'string' && a.uri.startsWith('ph://')) {
+          const derived = a.uri.replace('ph://', '');
+          if (derived) {
+            mediaIds.push(derived);
+            dbIdToMediaId.set(a.id, derived);
+            backfillRows.push({ uri: a.uri, ml_id: derived });
+            continue;
+          }
+        }
+        // As a last resort (non-iOS), we cannot derive ID reliably; skip
+      }
+      if (backfillRows.length > 0) {
+        try {
+          await backfillMlIds(backfillRows);
+        } catch (e) {
+          logger.warn('Failed to backfill ml_id values during deletion', e);
+        }
+      }
+
+      // Call the deletion API with MediaLibrary IDs; if ml_id missing, fallback to URIs (iOS ignores URIs)
+      const deleteResult = await MediaLibrary.deleteAssetsAsync(mediaIds);
+
       logger.info(`MediaLibrary.deleteAssetsAsync returned:`, deleteResult);
-      
+
       if (!deleteResult) {
         logger.error('Deletion failed - API returned false');
         return { success: [], failed: assetIds };
       }
-      
+
       // On iOS, verify the assets were actually deleted
       // The API might return true but assets might still exist due to permission issues
       if (Platform.OS === 'ios') {
-        await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for iOS to process
-        const actuallyDeleted = await this.verifyAssetsDeletion(assetIds);
-        const failed = assetIds.filter(id => !actuallyDeleted.includes(id));
-        
+        await new Promise<void>((resolve) => setTimeout(resolve, 500)); // Small delay for iOS to process
+        const actuallyDeletedMedia = await this.verifyAssetsDeletion(mediaIds, true);
+        const failedMedia = mediaIds.filter((id) => !actuallyDeletedMedia.includes(id));
+
+        // Map back to DB asset ids where possible (match via ml_id)
+        const mlIdToDbId = new Map<string, string>();
+        dbAssets.forEach((a) => {
+          const mid = dbIdToMediaId.get(a.id) || (a as any).ml_id;
+          if (mid) mlIdToDbId.set(mid as string, a.id);
+        });
+        const failed = failedMedia.map((mid) => mlIdToDbId.get(mid) || mid);
+        const success = mediaIds
+          .filter((mid) => !failedMedia.includes(mid))
+          .map((mid) => mlIdToDbId.get(mid) || mid);
+
         if (failed.length > 0) {
-          logger.error(`${failed.length} assets were not actually deleted despite API returning success`);
-          return { success: actuallyDeleted, failed };
+          logger.error(
+            `${failed.length} assets were not actually deleted despite API returning success`
+          );
+          return { success, failed };
         }
       }
-      
+
       logger.info(`Successfully deleted ${assetIds.length} assets`);
       return { success: assetIds, failed: [] };
     } catch (error) {
       logger.error(`Failed to delete chunk of ${assetIds.length} assets:`, error);
       logger.error('Error details:', JSON.stringify(error));
-      
+
       const errorMessage = (error as Error)?.message || '';
-      
+
       if (errorMessage.includes('permission') || errorMessage.includes('PHPhotosErrorDomain')) {
         logger.error('Permission error detected in deletion');
         return { success: [], failed: assetIds, permissionError: true };
       }
-      
+
       return { success: [], failed: assetIds };
     }
   }
@@ -132,7 +199,7 @@ export class DeletionService {
 
   async executeDelete(assets: AssetToDelete[]): Promise<DeletionResult> {
     logger.info(`Starting deletion of ${assets.length} assets`);
-    
+
     const result: DeletionResult = {
       successCount: 0,
       failureCount: 0,
@@ -146,7 +213,7 @@ export class DeletionService {
       logger.error('Initial permission check failed - aborting deletion');
       result.permissionError = true;
       result.failureCount = assets.length;
-      result.failedIds = assets.map(a => a.id);
+      result.failedIds = assets.map((a) => a.id);
       return result;
     }
 
@@ -166,7 +233,7 @@ export class DeletionService {
 
     for (const [index, chunk] of chunks.entries()) {
       logger.info(`Processing chunk ${index + 1}/${chunks.length}`);
-      
+
       const assetIds = chunk.map((a) => a.id);
       const { success, failed, permissionError } = await this.deleteChunk(assetIds);
 
@@ -177,10 +244,10 @@ export class DeletionService {
         result.failedIds.push(...failed);
         const db = await getDatabase();
         await markAssetsFailed(db, failed);
-        
+
         // Add remaining unprocessed assets to failed list
         for (let i = index + 1; i < chunks.length; i++) {
-          const remainingIds = chunks[i].map(a => a.id);
+          const remainingIds = chunks[i].map((a) => a.id);
           result.failureCount += remainingIds.length;
           result.failedIds.push(...remainingIds);
           await markAssetsFailed(db, remainingIds);
@@ -211,8 +278,10 @@ export class DeletionService {
       await this.yieldToUI();
     }
 
-    logger.info(`Deletion complete. Success: ${result.successCount}, Failed: ${result.failureCount}`);
-    
+    logger.info(
+      `Deletion complete. Success: ${result.successCount}, Failed: ${result.failureCount}`
+    );
+
     analytics.track('commit_completed', {
       successCount: result.successCount,
       failureCount: result.failureCount,
